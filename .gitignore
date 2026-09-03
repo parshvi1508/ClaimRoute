@@ -1,0 +1,39 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+venv
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# IDE-specific files
+.vscode/
+.idea/
+
+# Tool caches
+.cache/
+.ruff_cache/
+.pytest_cache/
+.uv_cache/
+.precommit_cache/
+.virtualenv_data/
+.precommit_cache/
+.virtualenv_data/
+
+
+# log / output
+outputs/
+data/legacy/
+src/rt4chart/scripts/legacy/
+
+tmp/
+SPEC.md
+*.zip

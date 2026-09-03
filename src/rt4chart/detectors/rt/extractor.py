@@ -121,7 +121,7 @@ class ClaimExtractor:
                 f"{focus}\n"
                 "</focus>\n\n"
                 "<return_format>\n"
-                '{"claims":[{"id":"c1","text":"...","type":"numeric|temporal|comparison|entity|other"}]}\n'
+                '{"claims":[{"id":"c1","text":"...","type":"factual|numeric|temporal|comparison|entity|other"}]}\n'
                 "</return_format>\n\n"
                 "<instructions>\n"
                 "Extract minimal atomic claims from the FOCUS only. The FULL answer is background only for coreference.\n"

@@ -8,7 +8,6 @@ from rt4chart.datasets.records import GroundednessRecord
 from rt4chart.dto import DetectionResult
 from rt4chart.eval.io import write_claims_csv, write_pred_answer_spans_csv, write_samples_csv
 from rt4chart.eval.metrics import binary_metrics
-from rt4chart.eval.stage2_ablation import maybe_write_metrics_stage2_ablation_json
 
 
 def evaluate_ragtruth(
@@ -77,7 +76,6 @@ def evaluate_ragtruth(
         json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True),
         encoding="utf-8",
     )
-    maybe_write_metrics_stage2_ablation_json(outdir=outdir, eval_records=eval_records, results_by_id=results_by_id)
     return report
 
 

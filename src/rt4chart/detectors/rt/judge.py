@@ -12,7 +12,22 @@ from rt4chart.trace import CaseTrace
 from tqdm import tqdm
 
 from .config import ChunkingConfig
-from .prompts import get_rt_judge_system_prompt
+_DEFAULT_JUDGE_SYSTEM_PROMPT = (
+    "You are a faithful entailment judge. Given a context chunk, a question, and a claim, "
+    "determine whether the claim is entailed by, contradicted by, or not present in the context. "
+    "Use ONLY the provided context chunk. Do NOT use world knowledge. "
+    "Return a JSON object with your analysis."
+)
+
+
+def get_rt_judge_system_prompt(
+    prompt: str = "baseline",
+    judge_style: str = "premise",
+    prompt_path: "Path | None" = None,
+) -> str:
+    if prompt_path is not None:
+        return prompt_path.read_text(encoding="utf-8").strip()
+    return _DEFAULT_JUDGE_SYSTEM_PROMPT
 from .structured_judgement import parse_judgement_response
 
 

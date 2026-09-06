@@ -8,7 +8,7 @@ from claimroute.verify.base import Verifier
 from rt4chart.detectors.rt.config import ChunkingConfig
 from rt4chart.detectors.rt.judge import EntailmentJudge, PreparedChunk
 from rt4chart.dto import JudgementStatus, Sample
-from rt4chart.llm.openai_client import AsyncOpenAIJsonClient, OpenAIJsonClientConfig
+from rt4chart.llm.openai_client import AsyncOpenAIJsonClient, MultiProviderClient, OpenAIJsonClientConfig
 
 
 class LLMFallbackVerifier(Verifier):
@@ -17,22 +17,22 @@ class LLMFallbackVerifier(Verifier):
     def __init__(
         self,
         *,
-        model: str = "gpt-oss-120b",
+        model: str = "openai/gpt-oss-120b",
         base_url: str | None = None,
         api_key_env: str = "GROQ_API_KEY",
         max_concurrency: int = 4,
+        use_multi_provider: bool = False,
     ):
         import os
 
-        api_key = os.environ.get(api_key_env, os.environ.get("OPENAI_API_KEY", ""))
-        if not base_url:
-            base_url = os.environ.get("GROQ_BASE_URL", os.environ.get("OPENAI_BASE_URL"))
-
         config = OpenAIJsonClientConfig(
             model=model,
-            base_url=base_url,
+            base_url=base_url or os.environ.get("GROQ_BASE_URL"),
         )
-        self._llm = AsyncOpenAIJsonClient(config)
+        if use_multi_provider:
+            self._llm = MultiProviderClient(config)
+        else:
+            self._llm = AsyncOpenAIJsonClient(config)
         self._chunking = ChunkingConfig(window_sentences=25, overlap_sentences=10)
         self._judge = EntailmentJudge(
             self._llm,
@@ -54,25 +54,26 @@ class LLMFallbackVerifier(Verifier):
         t0 = time.perf_counter()
 
         sem = asyncio.Semaphore(4)
-        votes = []
+        dummy_sample = Sample(
+            sample_id="fallback",
+            task_type="QA",
+            context="",
+            question="",
+            answer="",
+        )
 
-        for chunk in chunks:
-            vote = await self._judge._ajudge_one_chunk(
-                Sample(
-                    sample_id="fallback",
-                    task_type="QA",
-                    context="",
-                    question="",
-                    answer="",
-                ),
+        async def _judge_chunk(chunk: PreparedChunk):
+            return await self._judge._ajudge_one_chunk(
+                dummy_sample,
                 claim.claim,
                 chunk=chunk,
                 seed=42,
                 trace=None,
                 sem=sem,
             )
-            votes.append(vote)
-            self._api_calls += 1
+
+        votes = list(await asyncio.gather(*[_judge_chunk(c) for c in chunks]))
+        self._api_calls += len(chunks)
 
         has_contra = any(v.status == JudgementStatus.contradicted for v in votes)
         has_entail = any(v.status == JudgementStatus.entailed for v in votes)

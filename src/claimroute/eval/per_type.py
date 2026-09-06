@@ -50,11 +50,7 @@ class PerTypeReport:
 def evaluate_per_type(
     results: list[tuple[VerificationResult, ClaimType, bool]],
 ) -> PerTypeReport:
-    """Evaluate verification results per claim type.
-
-    Args:
-        results: list of (verification_result, claim_type, gold_is_hallucinated)
-    """
+    """results: list of (verification_result, claim_type, gold_is_hallucinated)"""
     report = PerTypeReport()
 
     for vr, ct, gold_hall in results:

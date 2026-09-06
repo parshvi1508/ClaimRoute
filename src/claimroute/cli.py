@@ -90,12 +90,28 @@ def serve(
 
 @app.command()
 def evaluate(
-    dataset: str = typer.Option("ragtruth", help="Dataset: ragtruth or ragtruth_pp"),
-    data_dir: Path = typer.Option(None, help="Dataset directory"),
+    response_jsonl: Path = typer.Option(..., help="Path to response.jsonl"),
+    source_info_jsonl: Path = typer.Option(..., help="Path to source_info.jsonl"),
     output_dir: Path = typer.Option(Path("results"), help="Output directory"),
+    split: str = typer.Option("test", help="Dataset split: train, test, or all"),
+    limit: int = typer.Option(None, help="Max samples to evaluate"),
+    concurrency: int = typer.Option(4, help="Max concurrent verifications"),
+    calibration_dir: Path = typer.Option(None, help="Load calibration from this dir"),
 ):
-    typer.echo(f"Evaluating on {dataset}...")
-    typer.echo("Evaluation runner not yet connected. Run Gate 1 first.")
+    from claimroute.eval.runner import run_gate1_evaluation
+
+    report = run_gate1_evaluation(
+        response_jsonl=response_jsonl,
+        source_info_jsonl=source_info_jsonl,
+        output_dir=output_dir,
+        split=split,
+        limit=limit,
+        concurrency=concurrency,
+        calibration_dir=calibration_dir,
+    )
+    summary = report.summary()
+    typer.echo(json.dumps(summary, indent=2))
+    typer.echo(f"\nResults saved to {output_dir}/")
 
 
 @app.command()

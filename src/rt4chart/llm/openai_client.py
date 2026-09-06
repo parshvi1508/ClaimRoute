@@ -31,35 +31,67 @@ class ContentFilterError(OpenAIJsonError):
     pass
 
 
+class DailyBudgetExhaustedError(OpenAIJsonError):
+    pass
+
+
 @dataclass(frozen=True)
 class OpenAIJsonClientConfig:
     model: str
     temperature: float = 0.0
     base_url: str | None = None
-    max_retries: int = 3
-    min_retry_sleep_s: float = 0.5
-    max_retry_sleep_s: float = 8.0
+    max_retries: int = 8
+    min_retry_sleep_s: float = 1.0
+    max_retry_sleep_s: float = 120.0
     retry_jitter: bool = True
     request_timeout_s: float = 60.0
 
 
 def _load_openai_api_key() -> str:
     load_dotenv(override=False)
-    api_key = os.getenv("OPENAI_API_KEY")
+    api_key = os.getenv("GROQ_API_KEY") or os.getenv("MISTRAL_API_KEY") or os.getenv("OPENAI_API_KEY")
     if not api_key:
-        raise OpenAIJsonError("Missing env var: OPENAI_API_KEY")
+        raise OpenAIJsonError("Missing env var: GROQ_API_KEY (or MISTRAL_API_KEY)")
     return api_key
 
 
-def _load_openai_base_url() -> str | None:
-    """
-    Optional OpenAI-compatible base URL override.
-
-    This enables routing through OpenAI-compatible gateways/proxies (e.g., for non-OpenAI models)
-    without changing call sites.
-    """
+def _load_all_api_keys() -> list[str]:
     load_dotenv(override=False)
-    raw = os.getenv("OPENAI_BASE_URL")
+    keys: list[str] = []
+    primary = os.getenv("GROQ_API_KEY")
+    if primary:
+        keys.append(primary)
+    for i in range(1, 10):
+        k = os.getenv(f"GROQ_API_KEY_{i}")
+        if k:
+            keys.append(k)
+    if not keys:
+        fallback = os.getenv("MISTRAL_API_KEY") or os.getenv("OPENAI_API_KEY")
+        if fallback:
+            keys.append(fallback)
+    if not keys:
+        raise OpenAIJsonError("Missing env var: GROQ_API_KEY (or GROQ_API_KEY_1, GROQ_API_KEY_2, ...)")
+    return keys
+
+
+import re
+
+_RETRY_AFTER_RE = re.compile(r"try again in (?:(\d+)m)?(\d+(?:\.\d+)?)s")
+
+
+def _parse_retry_after_from_body(exc: Exception) -> float | None:
+    msg = str(exc)
+    m = _RETRY_AFTER_RE.search(msg)
+    if not m:
+        return None
+    minutes = float(m.group(1)) if m.group(1) else 0.0
+    seconds = float(m.group(2))
+    return minutes * 60 + seconds
+
+
+def _load_openai_base_url() -> str | None:
+    load_dotenv(override=False)
+    raw = os.getenv("GROQ_BASE_URL") or os.getenv("MISTRAL_BASE_URL") or os.getenv("OPENAI_BASE_URL")
     if not raw:
         return None
     url = raw.strip()
@@ -106,7 +138,21 @@ def _maybe_extract_retry_after_s(exc: Exception) -> float | None:
         return None
 
 
+def _is_tpd_exhaustion(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return "tokens per day" in msg or "(tpd)" in msg
+
+
+def _is_invalid_model(exc: Exception) -> bool:
+    if isinstance(exc, BadRequestError):
+        msg = str(exc).lower()
+        return "invalid model" in msg or "invalid_model" in msg
+    return False
+
+
 def _is_retryable_error(exc: Exception) -> bool:
+    if _is_invalid_model(exc):
+        return False
     if isinstance(exc, (APITimeoutError, APIConnectionError, RateLimitError, InternalServerError)):
         return True
 
@@ -129,10 +175,9 @@ def _compute_retry_sleep_s(*, attempt: int, cfg: OpenAIJsonClientConfig, retry_a
     base_s = cfg.min_retry_sleep_s * (2 ** (attempt - 1))
     base_s = min(base_s, cfg.max_retry_sleep_s)
     if retry_after_s is not None:
-        base_s = max(base_s, retry_after_s)
+        base_s = max(base_s, min(retry_after_s + 1.0, cfg.max_retry_sleep_s))
     if not cfg.retry_jitter:
         return base_s
-    # Equal-jitter backoff: [base/2, base]
     return (base_s / 2.0) + (random.random() * (base_s / 2.0))
 
 
@@ -273,10 +318,44 @@ class OpenAIJsonClient:
 
 
 class AsyncOpenAIJsonClient:
-    def __init__(self, config: OpenAIJsonClientConfig):
+    def __init__(self, config: OpenAIJsonClientConfig, *, api_keys: list[str] | None = None):
         self._config = config
         base_url = config.base_url if config.base_url is not None else _load_openai_base_url()
-        self._client = AsyncOpenAI(api_key=_load_openai_api_key(), base_url=base_url)
+        keys = api_keys if api_keys is not None else _load_all_api_keys()
+        self._clients = [AsyncOpenAI(api_key=k, base_url=base_url) for k in keys]
+        self._client = self._clients[0]
+        self._key_index = 0
+        self._exhausted_keys: set[int] = set()
+        self._total_tokens = 0
+
+    @property
+    def total_tokens(self) -> int:
+        return self._total_tokens
+
+    def _rotate_key(self) -> None:
+        if len(self._clients) <= 1:
+            return
+        self._key_index = (self._key_index + 1) % len(self._clients)
+        self._client = self._clients[self._key_index]
+
+    def _mark_key_exhausted(self) -> bool:
+        self._exhausted_keys.add(self._key_index)
+        if len(self._exhausted_keys) >= len(self._clients):
+            return False
+        for i in range(len(self._clients)):
+            candidate = (self._key_index + 1 + i) % len(self._clients)
+            if candidate not in self._exhausted_keys:
+                self._key_index = candidate
+                self._client = self._clients[candidate]
+                return True
+        return False
+
+    def _track_usage(self, resp: Any) -> None:
+        usage_obj = getattr(resp, "usage", None)
+        if usage_obj is not None:
+            total = getattr(usage_obj, "total_tokens", 0)
+            if total:
+                self._total_tokens += total
 
     @property
     def model(self) -> str:
@@ -327,6 +406,7 @@ class AsyncOpenAIJsonClient:
                     kwargs["reasoning_effort"] = "high"
                 create = cast(Any, self._client.chat.completions.create)
                 resp = await create(**kwargs)
+                self._track_usage(resp)
                 content = resp.choices[0].message.content or ""
                 if trace is not None:
                     usage_obj = getattr(resp, "usage", None)
@@ -340,6 +420,7 @@ class AsyncOpenAIJsonClient:
                             "attempt": attempt,
                             "raw_content": content,
                             "usage": usage,
+                            "cumulative_tokens": self._total_tokens,
                         },
                     )
                 parsed = json.loads(content)
@@ -362,6 +443,12 @@ class AsyncOpenAIJsonClient:
                     raise ContentFilterError(
                         f"content_filter (component={component or 'unknown'}, attempt={attempt}): {exc}"
                     ) from exc
+                if isinstance(exc, RateLimitError) and _is_tpd_exhaustion(exc):
+                    if not self._mark_key_exhausted():
+                        raise DailyBudgetExhaustedError(
+                            f"All API keys exhausted daily token budget: {exc}"
+                        ) from exc
+                    continue
                 augment_prompt = isinstance(exc, (json.JSONDecodeError, OpenAIJsonError))
                 retryable = augment_prompt or _is_retryable_error(exc)
                 if trace is not None:
@@ -378,7 +465,9 @@ class AsyncOpenAIJsonClient:
                     )
                 if attempt >= self._config.max_retries or not retryable:
                     break
-                retry_after_s = _maybe_extract_retry_after_s(exc)
+                retry_after_s = _maybe_extract_retry_after_s(exc) or _parse_retry_after_from_body(exc)
+                if isinstance(exc, RateLimitError):
+                    self._rotate_key()
                 sleep_s = _compute_retry_sleep_s(attempt=attempt, cfg=self._config, retry_after_s=retry_after_s)
                 if trace is not None:
                     trace.emit(
@@ -457,6 +546,7 @@ class AsyncOpenAIJsonClient:
                     kwargs["reasoning_effort"] = "high"
                 create = cast(Any, self._client.chat.completions.create)
                 resp = await create(**kwargs)
+                self._track_usage(resp)
                 content = resp.choices[0].message.content or ""
                 if trace is not None:
                     usage_obj = getattr(resp, "usage", None)
@@ -470,6 +560,7 @@ class AsyncOpenAIJsonClient:
                             "attempt": attempt,
                             "raw_content": content,
                             "usage": usage,
+                            "cumulative_tokens": self._total_tokens,
                         },
                     )
                 parsed = json.loads(content)
@@ -492,6 +583,12 @@ class AsyncOpenAIJsonClient:
                     raise ContentFilterError(
                         f"content_filter (component={component or 'unknown'}, attempt={attempt}): {exc}"
                     ) from exc
+                if isinstance(exc, RateLimitError) and _is_tpd_exhaustion(exc):
+                    if not self._mark_key_exhausted():
+                        raise DailyBudgetExhaustedError(
+                            f"All API keys exhausted daily token budget: {exc}"
+                        ) from exc
+                    continue
                 retryable = isinstance(exc, (json.JSONDecodeError, OpenAIJsonError)) or _is_retryable_error(exc)
                 if trace is not None:
                     trace.emit(
@@ -507,7 +604,9 @@ class AsyncOpenAIJsonClient:
                     )
                 if attempt >= self._config.max_retries or not retryable:
                     break
-                retry_after_s = _maybe_extract_retry_after_s(exc)
+                retry_after_s = _maybe_extract_retry_after_s(exc) or _parse_retry_after_from_body(exc)
+                if isinstance(exc, RateLimitError):
+                    self._rotate_key()
                 sleep_s = _compute_retry_sleep_s(attempt=attempt, cfg=self._config, retry_after_s=retry_after_s)
                 if trace is not None:
                     trace.emit(
@@ -567,6 +666,7 @@ class AsyncOpenAIJsonClient:
                     ],
                     **extra,
                 )
+                self._track_usage(resp)
                 content = (resp.choices[0].message.content or "").strip()
                 if trace is not None:
                     usage_obj = getattr(resp, "usage", None)
@@ -580,6 +680,7 @@ class AsyncOpenAIJsonClient:
                             "attempt": attempt,
                             "raw_content": content,
                             "usage": usage,
+                            "cumulative_tokens": self._total_tokens,
                         },
                     )
                 if not content:
@@ -601,6 +702,12 @@ class AsyncOpenAIJsonClient:
                     raise ContentFilterError(
                         f"content_filter (component={component or 'unknown'}, attempt={attempt}): {exc}"
                     ) from exc
+                if isinstance(exc, RateLimitError) and _is_tpd_exhaustion(exc):
+                    if not self._mark_key_exhausted():
+                        raise DailyBudgetExhaustedError(
+                            f"All API keys exhausted daily token budget: {exc}"
+                        ) from exc
+                    continue
                 retryable = isinstance(exc, OpenAIJsonError) or _is_retryable_error(exc)
                 if trace is not None:
                     trace.emit(
@@ -615,7 +722,9 @@ class AsyncOpenAIJsonClient:
                     )
                 if attempt >= self._config.max_retries or not retryable:
                     break
-                retry_after_s = _maybe_extract_retry_after_s(exc)
+                retry_after_s = _maybe_extract_retry_after_s(exc) or _parse_retry_after_from_body(exc)
+                if isinstance(exc, RateLimitError):
+                    self._rotate_key()
                 sleep_s = _compute_retry_sleep_s(attempt=attempt, cfg=self._config, retry_after_s=retry_after_s)
                 if trace is not None:
                     trace.emit(
@@ -631,7 +740,7 @@ class AsyncOpenAIJsonClient:
                     )
                 await asyncio.sleep(sleep_s)
 
-        raise OpenAIJsonError(f"OpenAI text completion failed after retries: {last_error}")
+        raise OpenAIJsonError(f"OpenAI text completion failed after retries (acomplete_text): {last_error}")
 
     async def acomplete_text_user_only(
         self,
@@ -678,6 +787,8 @@ class AsyncOpenAIJsonClient:
                     kwargs["seed"] = seed
                 create = cast(Any, self._client.chat.completions.create)
                 resp = await create(**kwargs)
+                self._track_usage(resp)
+                self._track_usage(resp)
                 content = (resp.choices[0].message.content or "").strip()
                 if trace is not None:
                     usage_obj = getattr(resp, "usage", None)
@@ -691,6 +802,7 @@ class AsyncOpenAIJsonClient:
                             "attempt": attempt,
                             "raw_content": content,
                             "usage": usage,
+                            "cumulative_tokens": self._total_tokens,
                         },
                     )
                 if not content:
@@ -712,6 +824,12 @@ class AsyncOpenAIJsonClient:
                     raise ContentFilterError(
                         f"content_filter (component={component or 'unknown'}, attempt={attempt}): {exc}"
                     ) from exc
+                if isinstance(exc, RateLimitError) and _is_tpd_exhaustion(exc):
+                    if not self._mark_key_exhausted():
+                        raise DailyBudgetExhaustedError(
+                            f"All API keys exhausted daily token budget: {exc}"
+                        ) from exc
+                    continue
                 retryable = isinstance(exc, OpenAIJsonError) or _is_retryable_error(exc)
                 if trace is not None:
                     trace.emit(
@@ -726,7 +844,9 @@ class AsyncOpenAIJsonClient:
                     )
                 if attempt >= self._config.max_retries or not retryable:
                     break
-                retry_after_s = _maybe_extract_retry_after_s(exc)
+                retry_after_s = _maybe_extract_retry_after_s(exc) or _parse_retry_after_from_body(exc)
+                if isinstance(exc, RateLimitError):
+                    self._rotate_key()
                 sleep_s = _compute_retry_sleep_s(attempt=attempt, cfg=self._config, retry_after_s=retry_after_s)
                 if trace is not None:
                     trace.emit(
@@ -742,4 +862,171 @@ class AsyncOpenAIJsonClient:
                     )
                 await asyncio.sleep(sleep_s)
 
-        raise OpenAIJsonError(f"OpenAI text completion failed after retries: {last_error}")
+        raise OpenAIJsonError(f"OpenAI text completion failed after retries (acomplete_text_user_only): {last_error}")
+
+
+_PROVIDER_MODEL_MAP: dict[str, dict[str, str]] = {
+    "groq": {
+        "openai/gpt-oss-20b": "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b": "openai/gpt-oss-120b",
+    },
+    "mistral": {
+        "openai/gpt-oss-20b": "mistral-small-latest",
+        "openai/gpt-oss-120b": "mistral-large-latest",
+    },
+    "together": {
+        "openai/gpt-oss-20b": "meta-llama/Llama-3.1-8B-Instruct-Turbo",
+        "openai/gpt-oss-120b": "meta-llama/Llama-3.1-70B-Instruct-Turbo",
+    },
+    "cerebras": {
+        "openai/gpt-oss-20b": "llama-3.3-70b",
+        "openai/gpt-oss-120b": "llama-3.3-70b",
+    },
+}
+
+
+def _detect_provider(base_url: str) -> str:
+    url = base_url.lower()
+    if "groq" in url:
+        return "groq"
+    if "mistral" in url:
+        return "mistral"
+    if "together" in url:
+        return "together"
+    if "cerebras" in url:
+        return "cerebras"
+    return "groq"
+
+
+def _map_model(model: str, provider: str) -> str:
+    provider_map = _PROVIDER_MODEL_MAP.get(provider, {})
+    return provider_map.get(model, model)
+
+
+def _load_provider_configs() -> list[tuple[str, list[str], str]]:
+    load_dotenv(override=False)
+    providers: list[tuple[str, list[str], str]] = []
+
+    groq_keys: list[str] = []
+    primary = os.getenv("GROQ_API_KEY")
+    if primary:
+        groq_keys.append(primary)
+    for i in range(1, 10):
+        k = os.getenv(f"GROQ_API_KEY_{i}")
+        if k:
+            groq_keys.append(k)
+    groq_url = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+    if groq_keys:
+        providers.append((groq_url, groq_keys, "groq"))
+
+    mistral_key = os.getenv("MISTRAL_API_KEY")
+    mistral_url = os.getenv("MISTRAL_BASE_URL", "https://api.mistral.ai/v1")
+    if mistral_key:
+        providers.append((mistral_url, [mistral_key], "mistral"))
+
+    together_key = os.getenv("TOGETHER_API_KEY")
+    together_url = os.getenv("TOGETHER_BASE_URL", "https://api.together.xyz/v1")
+    if together_key:
+        providers.append((together_url, [together_key], "together"))
+
+    cerebras_key = os.getenv("CEREBRAS_API_KEY")
+    cerebras_url = os.getenv("CEREBRAS_BASE_URL", "https://api.cerebras.ai/v1")
+    if cerebras_key:
+        providers.append((cerebras_url, [cerebras_key], "cerebras"))
+
+    return providers
+
+
+class MultiProviderClient:
+    def __init__(self, config: OpenAIJsonClientConfig):
+        provider_cfgs = _load_provider_configs()
+        if not provider_cfgs:
+            raise OpenAIJsonError("No API keys configured for any provider")
+
+        self._clients: list[AsyncOpenAIJsonClient] = []
+        self._provider_names: list[str] = []
+        for base_url, keys, provider_name in provider_cfgs:
+            mapped_model = _map_model(config.model, provider_name)
+            cfg = OpenAIJsonClientConfig(
+                model=mapped_model,
+                temperature=config.temperature,
+                base_url=base_url,
+                max_retries=config.max_retries,
+                min_retry_sleep_s=config.min_retry_sleep_s,
+                max_retry_sleep_s=config.max_retry_sleep_s,
+                retry_jitter=config.retry_jitter,
+                request_timeout_s=config.request_timeout_s,
+            )
+            self._clients.append(AsyncOpenAIJsonClient(cfg, api_keys=keys))
+            self._provider_names.append(provider_name)
+        self._active_index = 0
+        print(f"MultiProvider: {len(self._clients)} providers — "
+              + ", ".join(f"{n}({c.model})" for n, c in zip(self._provider_names, self._clients)))
+
+    @property
+    def model(self) -> str:
+        return self._clients[self._active_index].model
+
+    @property
+    def total_tokens(self) -> int:
+        return sum(c.total_tokens for c in self._clients)
+
+    async def acomplete_json(self, **kwargs: Any) -> dict[str, Any]:
+        last_exc: Exception | None = None
+        for i in range(len(self._clients)):
+            idx = (self._active_index + i) % len(self._clients)
+            try:
+                result = await self._clients[idx].acomplete_json(**kwargs)
+                self._active_index = idx
+                return result
+            except DailyBudgetExhaustedError as exc:
+                last_exc = exc
+                continue
+        raise DailyBudgetExhaustedError(
+            f"All {len(self._clients)} providers exhausted daily budget: {last_exc}"
+        )
+
+    async def acomplete_text(self, **kwargs: Any) -> str:
+        last_exc: Exception | None = None
+        for i in range(len(self._clients)):
+            idx = (self._active_index + i) % len(self._clients)
+            try:
+                result = await self._clients[idx].acomplete_text(**kwargs)
+                self._active_index = idx
+                return result
+            except DailyBudgetExhaustedError as exc:
+                last_exc = exc
+                continue
+        raise DailyBudgetExhaustedError(
+            f"All {len(self._clients)} providers exhausted daily budget: {last_exc}"
+        )
+
+    async def acomplete_json_schema(self, **kwargs: Any) -> dict[str, Any]:
+        last_exc: Exception | None = None
+        for i in range(len(self._clients)):
+            idx = (self._active_index + i) % len(self._clients)
+            try:
+                result = await self._clients[idx].acomplete_json_schema(**kwargs)
+                self._active_index = idx
+                return result
+            except DailyBudgetExhaustedError as exc:
+                last_exc = exc
+                continue
+        raise DailyBudgetExhaustedError(
+            f"All {len(self._clients)} providers exhausted daily budget: {last_exc}"
+        )
+
+    async def acomplete_text_user_only(self, **kwargs: Any) -> str:
+        last_exc: Exception | None = None
+        for i in range(len(self._clients)):
+            idx = (self._active_index + i) % len(self._clients)
+            try:
+                result = await self._clients[idx].acomplete_text_user_only(**kwargs)
+                self._active_index = idx
+                return result
+            except DailyBudgetExhaustedError as exc:
+                last_exc = exc
+                continue
+        raise DailyBudgetExhaustedError(
+            f"All {len(self._clients)} providers exhausted daily budget: {last_exc}"
+        )

@@ -1,0 +1,5 @@
+{"sample_id": "24", "gold_hallucinated": false, "predicted_hallucinated": false, "n_claims": 11, "n_contradicted": 0, "elapsed_ms": 1052162.7}
+{"sample_id": "27", "gold_hallucinated": false, "predicted_hallucinated": false, "n_claims": 11, "n_contradicted": 0, "elapsed_ms": 1233544.8}
+{"sample_id": "26", "gold_hallucinated": false, "predicted_hallucinated": false, "n_claims": 10, "n_contradicted": 0, "elapsed_ms": 1973404.1}
+{"sample_id": "25", "gold_hallucinated": false, "predicted_hallucinated": false, "n_claims": 9, "n_contradicted": 0, "elapsed_ms": 2485198.2}
+{"sample_id": "28", "gold_hallucinated": true, "predicted_hallucinated": true, "n_claims": 10, "n_contradicted": 2, "elapsed_ms": 2030937.7}

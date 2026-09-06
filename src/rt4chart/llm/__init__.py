@@ -1,3 +1,15 @@
-from .openai_client import AsyncOpenAIJsonClient, OpenAIJsonClient, OpenAIJsonClientConfig
+from .openai_client import (
+    AsyncOpenAIJsonClient,
+    DailyBudgetExhaustedError,
+    MultiProviderClient,
+    OpenAIJsonClient,
+    OpenAIJsonClientConfig,
+)
 
-__all__ = ["AsyncOpenAIJsonClient", "OpenAIJsonClient", "OpenAIJsonClientConfig"]
+__all__ = [
+    "AsyncOpenAIJsonClient",
+    "DailyBudgetExhaustedError",
+    "MultiProviderClient",
+    "OpenAIJsonClient",
+    "OpenAIJsonClientConfig",
+]

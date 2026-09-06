@@ -64,6 +64,37 @@ class VerificationCost:
 
 
 @dataclass
+class ClaimJudgementResult:
+    claim: Claim
+    claim_type: ClaimType
+    status: JudgementStatus
+    confidence: float
+    evidence_spans: list[EvidenceSpan] = field(default_factory=list)
+    verifier_used: str = "unknown"
+    cost: VerificationCost = field(default_factory=VerificationCost)
+
+
+@dataclass
+class PipelineSummary:
+    n_claims: int
+    n_entailed: int
+    n_contradicted: int
+    n_not_in_context: int
+
+    @property
+    def hallucinated(self) -> bool:
+        return self.n_contradicted > 0
+
+
+@dataclass
+class PipelineResult:
+    sample_id: str
+    hallucinated: bool
+    claims: list[ClaimJudgementResult]
+    summary: PipelineSummary
+
+
+@dataclass
 class VerificationResult:
     claim_id: str
     status: JudgementStatus

@@ -51,15 +51,16 @@ app.add_middleware(
 
 def _to_verify_response(result, processing_time_ms: float) -> VerifyResponse:
     claims = []
+    total_cost = CostResponse()
     for cj in result.claims:
         claims.append(
             ClaimResponse(
                 claim_id=cj.claim.claim_id,
                 text=cj.claim.text,
-                claim_type=cj.claim.claim_type,
+                claim_type=cj.claim_type.value,
                 status=cj.status.value,
-                confidence=0.0,
-                verifier_used="unknown",
+                confidence=cj.confidence,
+                verifier_used=cj.verifier_used,
                 evidence=[
                     EvidenceResponse(
                         sent_id=e.sent_id,
@@ -71,6 +72,12 @@ def _to_verify_response(result, processing_time_ms: float) -> VerifyResponse:
                 ],
             )
         )
+        total_cost = CostResponse(
+            api_calls=total_cost.api_calls + cj.cost.api_calls,
+            tokens_used=total_cost.tokens_used + cj.cost.tokens_used,
+            compute_ms=total_cost.compute_ms + cj.cost.compute_ms,
+            estimated_usd=total_cost.estimated_usd + cj.cost.estimated_usd,
+        )
     return VerifyResponse(
         sample_id=result.sample_id,
         hallucinated=result.hallucinated,
@@ -81,7 +88,7 @@ def _to_verify_response(result, processing_time_ms: float) -> VerifyResponse:
             n_contradicted=result.summary.n_contradicted,
             n_not_in_context=result.summary.n_not_in_context,
         ),
-        cost=CostResponse(),
+        cost=total_cost,
         processing_time_ms=processing_time_ms,
     )
 
@@ -137,8 +144,8 @@ async def health():
 async def config():
     return {
         "chunking": {"window_sentences": 25, "overlap_sentences": 10},
-        "extraction_model": "gpt-oss-20b",
-        "fallback_model": "gpt-oss-120b",
+        "extraction_model": "openai/gpt-oss-20b",
+        "fallback_model": "openai/gpt-oss-120b",
         "nli_model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
         "version": claimroute.__version__,
     }

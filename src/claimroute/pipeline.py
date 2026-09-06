@@ -8,23 +8,24 @@ from claimroute.calibrate.platt import PlattCalibrator
 from claimroute.classify.rules import classify_by_rules
 from claimroute.eval.cost import CostReport
 from claimroute.router import VerificationRouter
-from claimroute.types import ClaimType, TypedClaim, VerificationCost, VerificationResult
+from claimroute.types import (
+    ClaimJudgementResult,
+    ClaimType,
+    PipelineResult,
+    PipelineSummary,
+    TypedClaim,
+    VerificationCost,
+    VerificationResult,
+)
 from claimroute.verify.comparative import ComparativeVerifier
 from claimroute.verify.llm_fallback import LLMFallbackVerifier
 from claimroute.verify.nli import NLIVerifier
 from claimroute.verify.numerical import NumericalVerifier
 from claimroute.verify.temporal import TemporalVerifier
 from rt4chart.detectors.rt.config import ChunkingConfig
-from rt4chart.detectors.rt.judge import EntailmentJudge, PreparedChunk
-from rt4chart.dto import (
-    Claim,
-    ClaimJudgement,
-    DetectionResult,
-    DetectionSummary,
-    JudgementStatus,
-    Sample,
-)
-from rt4chart.llm.openai_client import AsyncOpenAIJsonClient, OpenAIJsonClientConfig
+from rt4chart.detectors.rt.judge import PreparedChunk
+from rt4chart.dto import JudgementStatus, Sample
+from rt4chart.llm.openai_client import AsyncOpenAIJsonClient, MultiProviderClient, OpenAIJsonClientConfig
 from rt4chart.text import split_sentences_with_offsets
 
 
@@ -47,14 +48,17 @@ def _make_prepared_chunks(context: str, chunking: ChunkingConfig) -> list[Prepar
 def build_default_router(
     *,
     nli_device: str | None = None,
-    fallback_model: str = "gpt-oss-120b",
+    fallback_model: str = "openai/gpt-oss-120b",
     fallback_base_url: str | None = None,
+    use_multi_provider: bool = False,
 ) -> VerificationRouter:
     nli = NLIVerifier(device=nli_device)
     numerical = NumericalVerifier()
     temporal = TemporalVerifier()
     comparative = ComparativeVerifier(nli=nli)
-    fallback = LLMFallbackVerifier(model=fallback_model, base_url=fallback_base_url)
+    fallback = LLMFallbackVerifier(
+        model=fallback_model, base_url=fallback_base_url, use_multi_provider=use_multi_provider,
+    )
 
     verifiers = {
         ClaimType.FACTUAL: nli,
@@ -75,24 +79,27 @@ class ClaimRoutePipeline:
         router: VerificationRouter | None = None,
         chunking: ChunkingConfig | None = None,
         calibrator: PlattCalibrator | None = None,
-        extraction_model: str = "gpt-oss-20b",
+        extraction_model: str = "openai/gpt-oss-20b",
         extraction_base_url: str | None = None,
+        use_multi_provider: bool = False,
     ):
         self._router = router or build_default_router()
         self._chunking = chunking or ChunkingConfig(window_sentences=25, overlap_sentences=10)
         self._calibrator = calibrator
 
-        base_url = extraction_base_url or os.environ.get(
-            "GROQ_BASE_URL", os.environ.get("OPENAI_BASE_URL")
-        )
-        config = OpenAIJsonClientConfig(model=extraction_model, base_url=base_url)
-        self._llm = AsyncOpenAIJsonClient(config)
+        if use_multi_provider:
+            config = OpenAIJsonClientConfig(model=extraction_model)
+            self._llm = MultiProviderClient(config)
+        else:
+            base_url = extraction_base_url or os.environ.get("GROQ_BASE_URL")
+            config = OpenAIJsonClientConfig(model=extraction_model, base_url=base_url)
+            self._llm = AsyncOpenAIJsonClient(config)
 
         from rt4chart.detectors.rt.extractor import ClaimExtractor
 
         self._extractor = ClaimExtractor(self._llm)
 
-    async def averify(self, sample: Sample) -> DetectionResult:
+    async def averify(self, sample: Sample) -> PipelineResult:
         t0 = time.perf_counter()
 
         claims = await self._extractor.aextract(sample)
@@ -119,41 +126,40 @@ class ClaimRoutePipeline:
             cost_report.add(tc.claim_type, vr.cost)
             results.append(vr)
 
-        judgements = []
+        claim_judgements = []
         for tc, vr in zip(typed_claims, results):
-            judgements.append(
-                ClaimJudgement(
+            claim_judgements.append(
+                ClaimJudgementResult(
                     claim=tc.claim,
+                    claim_type=tc.claim_type,
                     status=vr.status,
+                    confidence=vr.confidence,
                     evidence_spans=vr.evidence_spans,
-                    chunk_votes=[],
+                    verifier_used=vr.verifier_used,
+                    cost=vr.cost,
                 )
             )
 
-        has_hallucination = any(
-            vr.status == JudgementStatus.contradicted for vr in results
-        )
+        n_contradicted = sum(1 for vr in results if vr.status == JudgementStatus.contradicted)
 
-        elapsed = time.perf_counter() - t0
-
-        return DetectionResult(
+        return PipelineResult(
             sample_id=sample.sample_id,
-            hallucinated=has_hallucination,
-            claims=judgements,
-            summary=DetectionSummary(
+            hallucinated=n_contradicted > 0,
+            claims=claim_judgements,
+            summary=PipelineSummary(
                 n_claims=len(claims),
                 n_entailed=sum(1 for vr in results if vr.status == JudgementStatus.entailed),
-                n_contradicted=sum(1 for vr in results if vr.status == JudgementStatus.contradicted),
+                n_contradicted=n_contradicted,
                 n_not_in_context=sum(1 for vr in results if vr.status == JudgementStatus.not_in_context),
             ),
         )
 
     async def averify_batch(
         self, samples: list[Sample], *, concurrency: int = 4
-    ) -> list[DetectionResult]:
+    ) -> list[PipelineResult]:
         sem = asyncio.Semaphore(concurrency)
 
-        async def _one(s: Sample) -> DetectionResult:
+        async def _one(s: Sample) -> PipelineResult:
             async with sem:
                 return await self.averify(s)
 

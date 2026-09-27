@@ -48,7 +48,7 @@ def _make_prepared_chunks(context: str, chunking: ChunkingConfig) -> list[Prepar
 def build_default_router(
     *,
     nli_device: str | None = None,
-    fallback_model: str = "openai/gpt-oss-120b",
+    fallback_model: str = "llama-3.3-70b",
     fallback_base_url: str | None = None,
     use_multi_provider: bool = False,
 ) -> VerificationRouter:
@@ -79,7 +79,7 @@ class ClaimRoutePipeline:
         router: VerificationRouter | None = None,
         chunking: ChunkingConfig | None = None,
         calibrator: PlattCalibrator | None = None,
-        extraction_model: str = "openai/gpt-oss-20b",
+        extraction_model: str = "llama-3.1-8b",
         extraction_base_url: str | None = None,
         use_multi_provider: bool = False,
     ):

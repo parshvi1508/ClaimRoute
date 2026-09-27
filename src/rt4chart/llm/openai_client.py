@@ -889,22 +889,31 @@ class AsyncOpenAIJsonClient:
         raise OpenAIJsonError(f"OpenAI text completion failed after retries (acomplete_text_user_only): {last_error}")
 
 
+# Canonical model IDs are provider-agnostic and use only open-weight, non-proprietary
+# families (Meta Llama / Mistral / Qwen). Free-tier accessible on Groq. Deliberately
+# no OpenAI-branded IDs (gpt-oss-*, gpt-*): user policy is open-source only, and the
+# `openai/gpt-oss-120b` route on Groq is paid-tier-locked (403 tier_not_allowed) which
+# previously stalled Gate 1 runs.
 _PROVIDER_MODEL_MAP: dict[str, dict[str, str]] = {
     "groq": {
-        "openai/gpt-oss-20b": "openai/gpt-oss-20b",
-        "openai/gpt-oss-120b": "openai/gpt-oss-120b",
+        "llama-3.1-8b": "llama-3.1-8b-instant",
+        "llama-3.3-70b": "llama-3.3-70b-versatile",
+        "qwen3-32b": "qwen/qwen3-32b",
     },
     "mistral": {
-        "openai/gpt-oss-20b": "mistral-small-latest",
-        "openai/gpt-oss-120b": "open-mistral-nemo",
+        "llama-3.1-8b": "mistral-small-latest",
+        "llama-3.3-70b": "open-mistral-nemo",
+        "qwen3-32b": "mistral-small-latest",
     },
     "together": {
-        "openai/gpt-oss-20b": "meta-llama/Llama-3.1-8B-Instruct-Turbo",
-        "openai/gpt-oss-120b": "meta-llama/Llama-3.1-70B-Instruct-Turbo",
+        "llama-3.1-8b": "meta-llama/Llama-3.1-8B-Instruct-Turbo",
+        "llama-3.3-70b": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+        "qwen3-32b": "Qwen/Qwen2.5-32B-Instruct-Turbo",
     },
     "cerebras": {
-        "openai/gpt-oss-20b": "llama-3.3-70b",
-        "openai/gpt-oss-120b": "llama-3.3-70b",
+        "llama-3.1-8b": "llama3.1-8b",
+        "llama-3.3-70b": "llama-3.3-70b",
+        "qwen3-32b": "llama-3.3-70b",
     },
 }
 

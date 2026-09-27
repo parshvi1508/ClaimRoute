@@ -17,7 +17,7 @@ class LLMFallbackVerifier(Verifier):
     def __init__(
         self,
         *,
-        model: str = "openai/gpt-oss-120b",
+        model: str = "llama-3.3-70b",
         base_url: str | None = None,
         api_key_env: str = "GROQ_API_KEY",
         max_concurrency: int = 4,

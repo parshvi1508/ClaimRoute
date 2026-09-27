@@ -99,6 +99,17 @@ class ClaimRoutePipeline:
 
         self._extractor = ClaimExtractor(self._llm)
 
+    def _collect_and_clear_diagnostics(self) -> list[dict]:
+        diags: list[dict] = []
+        for verifier in self._router._verifiers.values():
+            if hasattr(verifier, "get_diagnostics"):
+                diags.extend(verifier.get_diagnostics())
+                verifier.clear_diagnostics()
+        if self._router._fallback and hasattr(self._router._fallback, "get_diagnostics"):
+            diags.extend(self._router._fallback.get_diagnostics())
+            self._router._fallback.clear_diagnostics()
+        return diags
+
     async def averify(self, sample: Sample) -> PipelineResult:
         t0 = time.perf_counter()
 
@@ -137,10 +148,13 @@ class ClaimRoutePipeline:
                     evidence_spans=vr.evidence_spans,
                     verifier_used=vr.verifier_used,
                     cost=vr.cost,
+                    raw_scores=vr.raw_scores,
                 )
             )
 
         n_contradicted = sum(1 for vr in results if vr.status == JudgementStatus.contradicted)
+
+        diags = self._collect_and_clear_diagnostics()
 
         return PipelineResult(
             sample_id=sample.sample_id,
@@ -152,6 +166,7 @@ class ClaimRoutePipeline:
                 n_contradicted=n_contradicted,
                 n_not_in_context=sum(1 for vr in results if vr.status == JudgementStatus.not_in_context),
             ),
+            diagnostics=diags,
         )
 
     async def averify_batch(

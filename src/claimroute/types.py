@@ -72,6 +72,7 @@ class ClaimJudgementResult:
     evidence_spans: list[EvidenceSpan] = field(default_factory=list)
     verifier_used: str = "unknown"
     cost: VerificationCost = field(default_factory=VerificationCost)
+    raw_scores: dict[str, float] | None = None
 
 
 @dataclass
@@ -92,6 +93,7 @@ class PipelineResult:
     hallucinated: bool
     claims: list[ClaimJudgementResult]
     summary: PipelineSummary
+    diagnostics: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -103,3 +105,4 @@ class VerificationResult:
     verifier_used: str = "unknown"
     cost: VerificationCost = field(default_factory=VerificationCost)
     notes: str | None = None
+    raw_scores: dict[str, float] | None = None

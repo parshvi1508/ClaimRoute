@@ -23,6 +23,7 @@ class NLIVerifier(Verifier):
         self._device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self._model: Any = None
         self._tokenizer: Any = None
+        self._diagnostics: list[dict] = []
 
     def _load(self) -> None:
         if self._model is not None:
@@ -36,7 +37,13 @@ class NLIVerifier(Verifier):
     def name(self) -> str:
         return "nli"
 
-    def _classify(self, premise: str, hypothesis: str) -> tuple[str, dict[str, float]]:
+    def get_diagnostics(self) -> list[dict]:
+        return list(self._diagnostics)
+
+    def clear_diagnostics(self) -> None:
+        self._diagnostics.clear()
+
+    def _classify(self, premise: str, hypothesis: str) -> tuple[str, dict[str, float], bool]:
         self._load()
         inputs = self._tokenizer(
             premise,
@@ -45,12 +52,13 @@ class NLIVerifier(Verifier):
             truncation=True,
             max_length=512,
         ).to(self._device)
+        truncated = inputs["input_ids"].shape[1] >= 512
         with torch.no_grad():
             logits = self._model(**inputs).logits
         probs = torch.softmax(logits, dim=-1)[0].cpu().tolist()
         scores = {_LABEL_MAP[i]: probs[i] for i in range(3)}
         predicted = max(scores, key=lambda k: scores[k])
-        return predicted, scores
+        return predicted, scores, truncated
 
     async def averify(
         self,
@@ -59,10 +67,20 @@ class NLIVerifier(Verifier):
     ) -> VerificationResult:
         t0 = time.perf_counter()
 
-        votes: list[tuple[JudgementStatus, float, list[EvidenceSpan]]] = []
+        votes: list[tuple[JudgementStatus, float, list[EvidenceSpan], dict[str, float]]] = []
 
         for chunk in chunks:
-            label, scores = self._classify(chunk.prompt_text, claim.text)
+            label, scores, truncated = self._classify(chunk.prompt_text, claim.text)
+
+            self._diagnostics.append({
+                "claim_id": claim.claim_id,
+                "claim_text": claim.text[:200],
+                "chunk_id": chunk.chunk_id,
+                "chunk_text_len": len(chunk.prompt_text),
+                "truncated": truncated,
+                "scores": {k: round(v, 4) for k, v in scores.items()},
+                "predicted": label,
+            })
 
             if label == "entailment":
                 status = JudgementStatus.entailed
@@ -85,26 +103,35 @@ class NLIVerifier(Verifier):
                         text=best_sent.text[:200],
                     )
                 ]
-            votes.append((status, confidence, evidence))
+            votes.append((status, confidence, evidence, scores))
 
-        has_contra = any(s == JudgementStatus.contradicted for s, _, _ in votes)
-        has_entail = any(s == JudgementStatus.entailed for s, _, _ in votes)
+        has_contra = any(s == JudgementStatus.contradicted for s, _, _, _ in votes)
+        has_entail = any(s == JudgementStatus.entailed for s, _, _, _ in votes)
 
         if has_contra:
             final_status = JudgementStatus.contradicted
             best = max(
-                [(s, c, e) for s, c, e in votes if s == JudgementStatus.contradicted],
+                [(s, c, e, sc) for s, c, e, sc in votes if s == JudgementStatus.contradicted],
                 key=lambda x: x[1],
             )
         elif has_entail:
             final_status = JudgementStatus.entailed
             best = max(
-                [(s, c, e) for s, c, e in votes if s == JudgementStatus.entailed],
+                [(s, c, e, sc) for s, c, e, sc in votes if s == JudgementStatus.entailed],
                 key=lambda x: x[1],
             )
         else:
             final_status = JudgementStatus.not_in_context
-            best = max(votes, key=lambda x: x[1]) if votes else (JudgementStatus.not_in_context, 0.5, [])
+            best = max(votes, key=lambda x: x[1]) if votes else (JudgementStatus.not_in_context, 0.5, [], {"entailment": 0, "neutral": 1, "contradiction": 0})
+
+        max_contra = max((sc["contradiction"] for _, _, _, sc in votes), default=0.0)
+        max_entail = max((sc["entailment"] for _, _, _, sc in votes), default=0.0)
+        agg_scores = {
+            "entailment": round(max_entail, 4),
+            "contradiction": round(max_contra, 4),
+            "neutral": round(best[3].get("neutral", 0), 4),
+            "best_chunk_scores": {k: round(v, 4) for k, v in best[3].items()},
+        }
 
         elapsed = (time.perf_counter() - t0) * 1000
 
@@ -115,4 +142,5 @@ class NLIVerifier(Verifier):
             evidence_spans=best[2],
             verifier_used=self.name,
             cost=VerificationCost(api_calls=0, tokens_used=0, compute_ms=elapsed),
+            raw_scores=agg_scores,
         )

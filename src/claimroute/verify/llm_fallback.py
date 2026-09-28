@@ -22,6 +22,8 @@ class LLMFallbackVerifier(Verifier):
         api_key_env: str = "GROQ_API_KEY",
         max_concurrency: int = 4,
         use_multi_provider: bool = False,
+        use_chunk_rank: bool = False,   # OFF by default: safer for F1 (see _rank_chunks)
+        top_k_chunks: int = 3,
     ):
         import os
 
@@ -41,6 +43,8 @@ class LLMFallbackVerifier(Verifier):
             judge_style="direct",
         )
         self._api_calls = 0
+        self._use_chunk_rank = use_chunk_rank
+        self._top_k_chunks = top_k_chunks
 
     @property
     def name(self) -> str:
@@ -101,8 +105,14 @@ class LLMFallbackVerifier(Verifier):
     ) -> VerificationResult:
         t0 = time.perf_counter()
 
-        # Pre-rank + cap chunks to reduce API calls (main throughput lever).
-        judge_chunks = self._rank_chunks(claim.text, chunks, top_k=3)
+        # Optional pre-rank + cap. OFF by default (use_chunk_rank=False) to preserve
+        # full evidence pool = baseline recall. Turn on only when speed vs recall has
+        # been paired-ablated on a slice and delta-F1 is within CI. Ranker itself has
+        # guardrails (pass-through <=5 chunks, stopword filter, zero-overlap safety).
+        if self._use_chunk_rank:
+            judge_chunks = self._rank_chunks(claim.text, chunks, top_k=self._top_k_chunks)
+        else:
+            judge_chunks = chunks
 
         sem = asyncio.Semaphore(4)
         dummy_sample = Sample(

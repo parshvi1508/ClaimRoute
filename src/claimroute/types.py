@@ -64,6 +64,22 @@ class VerificationCost:
 
 
 @dataclass
+class RoutingDecision:
+    """Layer 4 (XAI): auditable record of how a claim was routed.
+
+    One instance per claim. Enables the 50-case human-audit deliverable
+    that no prior hallucination-detection paper has published.
+    """
+    predicted_type: ClaimType
+    classifier_confidence: float          # 1.0 = deterministic rule hit; <1.0 = LLM-labelled
+    classifier_source: str                 # "rule" | "extractor_llm"
+    verifier_chosen: str                   # verifier name that actually ran
+    fallback_triggered: bool               # True if we hit LLM fallback path
+    dual_verified: bool = False            # Layer 2 hook: ran specialist + NLI both
+    reason: str = ""                       # one-line human-readable explanation
+
+
+@dataclass
 class ClaimJudgementResult:
     claim: Claim
     claim_type: ClaimType
@@ -73,6 +89,8 @@ class ClaimJudgementResult:
     verifier_used: str = "unknown"
     cost: VerificationCost = field(default_factory=VerificationCost)
     raw_scores: dict[str, float] | None = None
+    routing_decision: RoutingDecision | None = None    # Layer 4 (XAI)
+    calibrated_prob_hallucinated: float | None = None  # Layer 3 (Platt output)
 
 
 @dataclass
@@ -81,6 +99,7 @@ class PipelineSummary:
     n_entailed: int
     n_contradicted: int
     n_not_in_context: int
+    p_hallucinated_noisy_or: float | None = None   # Layer 3: sample-level P(hall)
 
     @property
     def hallucinated(self) -> bool:

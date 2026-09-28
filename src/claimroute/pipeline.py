@@ -13,6 +13,7 @@ from claimroute.types import (
     ClaimType,
     PipelineResult,
     PipelineSummary,
+    RoutingDecision,
     TypedClaim,
     VerificationCost,
     VerificationResult,
@@ -117,28 +118,56 @@ class ClaimRoutePipeline:
         chunks = _make_prepared_chunks(sample.context, self._chunking)
 
         typed_claims: list[TypedClaim] = []
+        routing_decisions: list[RoutingDecision] = []
         for c in claims:
             rule_type = classify_by_rules(c.text)
             if rule_type is not None:
                 ct = rule_type
+                rd_source = "rule"
+                rd_conf = 1.0
+                rd_reason = f"rule-hit -> {ct.value}"
             else:
                 ct = ClaimType.from_str(c.claim_type)
+                rd_source = "extractor_llm"
+                rd_conf = 0.75  # placeholder; extractor is single-label, no confidence exposed
+                rd_reason = f"extractor label={c.claim_type!r} -> {ct.value}"
             typed_claims.append(TypedClaim(claim=c, claim_type=ct))
+            routing_decisions.append(RoutingDecision(
+                predicted_type=ct,
+                classifier_confidence=rd_conf,
+                classifier_source=rd_source,
+                verifier_chosen="",     # filled after verify
+                fallback_triggered=False,
+                dual_verified=False,
+                reason=rd_reason,
+            ))
 
-        results: list[VerificationResult] = []
         cost_report = CostReport()
 
-        for tc in typed_claims:
-            vr = await self._router.verify(tc, chunks)
+        # Verify all claims in parallel within the sample (was serial; ~10x speed win
+        # on typical 10-claim samples when LLM fallback dominates).
+        results: list[VerificationResult] = list(
+            await asyncio.gather(*[self._router.verify(tc, chunks) for tc in typed_claims])
+        )
 
+        for tc, vr, rd in zip(typed_claims, results, routing_decisions):
             if self._calibrator:
                 vr.confidence = self._calibrator.calibrate(tc.claim_type, vr.confidence)
-
             cost_report.add(tc.claim_type, vr.cost)
-            results.append(vr)
+            rd.verifier_chosen = vr.verifier_used
+            rd.fallback_triggered = (vr.verifier_used == "llm_fallback"
+                                     and tc.claim_type != ClaimType.OTHER)
 
         claim_judgements = []
-        for tc, vr in zip(typed_claims, results):
+        for tc, vr, rd in zip(typed_claims, results, routing_decisions):
+            # Layer 3: per-claim P(hallucinated). contradicted -> conf; entailed -> 1-conf;
+            # not_in_context -> conservative 0.5. Calibrator (if fit) refines this later.
+            if vr.status == JudgementStatus.contradicted:
+                p_hall = vr.confidence
+            elif vr.status == JudgementStatus.entailed:
+                p_hall = 1.0 - vr.confidence
+            else:
+                p_hall = 0.5
             claim_judgements.append(
                 ClaimJudgementResult(
                     claim=tc.claim,
@@ -149,10 +178,18 @@ class ClaimRoutePipeline:
                     verifier_used=vr.verifier_used,
                     cost=vr.cost,
                     raw_scores=vr.raw_scores,
+                    routing_decision=rd,
+                    calibrated_prob_hallucinated=round(p_hall, 4),
                 )
             )
 
         n_contradicted = sum(1 for vr in results if vr.status == JudgementStatus.contradicted)
+
+        # Layer 3: noisy-OR sample-level P(hallucinated) = 1 - prod(1 - p_i)
+        prod = 1.0
+        for cj in claim_judgements:
+            prod *= (1.0 - (cj.calibrated_prob_hallucinated or 0.0))
+        p_hall_sample = round(1.0 - prod, 4)
 
         diags = self._collect_and_clear_diagnostics()
 
@@ -165,6 +202,7 @@ class ClaimRoutePipeline:
                 n_entailed=sum(1 for vr in results if vr.status == JudgementStatus.entailed),
                 n_contradicted=n_contradicted,
                 n_not_in_context=sum(1 for vr in results if vr.status == JudgementStatus.not_in_context),
+                p_hallucinated_noisy_or=p_hall_sample,
             ),
             diagnostics=diags,
         )

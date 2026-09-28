@@ -46,20 +46,52 @@ class LLMFallbackVerifier(Verifier):
     def name(self) -> str:
         return "llm_fallback"
 
-    @staticmethod
-    def _rank_chunks(claim_text: str, chunks: list[PreparedChunk], top_k: int = 3) -> list[PreparedChunk]:
-        """Cheap unigram-overlap ranker; picks top_k chunks most likely to contain evidence.
-        Cuts LLM fallback API calls ~3-5x vs judging every chunk with negligible recall loss
-        because relevant sentences almost always co-occur in one window."""
-        if len(chunks) <= top_k:
+    # Common English stopwords — filtered out of overlap-score to prevent
+    # articles/prepositions from dominating the ranker.
+    _STOPWORDS: set[str] = {
+        "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
+        "of", "in", "on", "at", "by", "to", "for", "from", "with", "about",
+        "and", "or", "but", "if", "then", "than", "as", "so", "not", "no",
+        "this", "that", "these", "those", "it", "its", "he", "she", "they",
+        "we", "you", "i", "me", "my", "your", "our", "their", "them", "his",
+        "her", "who", "what", "when", "where", "why", "how", "which",
+        "do", "does", "did", "have", "has", "had", "will", "would", "can",
+        "could", "should", "may", "might", "must", "s", "t",
+    }
+
+    @classmethod
+    def _rank_chunks(
+        cls,
+        claim_text: str,
+        chunks: list[PreparedChunk],
+        top_k: int = 3,
+        min_chunks_to_rank: int = 5,
+    ) -> list[PreparedChunk]:
+        """Filter LLM-fallback chunks when many exist.
+
+        Pass-through when len(chunks) <= min_chunks_to_rank: preserves
+        full evidence pool in the common RAGTruth case (2-4 chunks per
+        sample) so this cannot regress F1 vs the unfiltered baseline.
+
+        Only when contexts are long (>=min_chunks_to_rank windows), pick
+        the top_k by stopword-filtered unigram overlap. Prevents "the"
+        and other function words from dominating the ranker.
+        """
+        if len(chunks) <= min_chunks_to_rank:
             return chunks
         import re
-        toks = set(re.findall(r"[a-zA-Z0-9]+", claim_text.lower()))
+        raw = set(re.findall(r"[a-zA-Z0-9]+", claim_text.lower()))
+        toks = raw - cls._STOPWORDS
+        if not toks:                # claim is all stopwords — do not filter
+            return chunks
         scored = []
         for c in chunks:
-            ctoks = set(re.findall(r"[a-zA-Z0-9]+", c.prompt_text.lower()))
+            ctoks = set(re.findall(r"[a-zA-Z0-9]+", c.prompt_text.lower())) - cls._STOPWORDS
             scored.append((len(toks & ctoks), c))
         scored.sort(key=lambda x: -x[0])
+        # Safety: if top score is 0, ranker found nothing meaningful -> return all.
+        if scored and scored[0][0] == 0:
+            return chunks
         return [c for _, c in scored[:top_k]]
 
     async def averify(

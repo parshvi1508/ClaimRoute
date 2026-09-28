@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 class VerifyConfig(BaseModel):
     chunk_window: int = 25
     chunk_overlap: int = 10
-    extraction_model: str = "llama-3.1-8b"
+    extraction_model: str = "qwen3-32b"
     fallback_model: str = "llama-3.3-70b"
 
 

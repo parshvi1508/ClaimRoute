@@ -79,7 +79,7 @@ class ClaimRoutePipeline:
         router: VerificationRouter | None = None,
         chunking: ChunkingConfig | None = None,
         calibrator: PlattCalibrator | None = None,
-        extraction_model: str = "llama-3.1-8b",
+        extraction_model: str = "qwen3-32b",
         extraction_base_url: str | None = None,
         use_multi_provider: bool = False,
     ):

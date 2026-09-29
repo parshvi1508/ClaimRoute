@@ -39,3 +39,8 @@ SPEC.md
 *.zip
 REMAINING.md
 SESSION_CONTEXT.md
+# Kaggle notebook run artifacts
+notebook outputs/
+
+# Gate 1 runtime deliverables (regenerated per run; commit at gate1-done tag)
+results/

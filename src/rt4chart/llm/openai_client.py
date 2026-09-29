@@ -16,7 +16,9 @@ from openai import (
     BadRequestError,
     InternalServerError,
     OpenAI,
+    PermissionDeniedError,
     RateLimitError,
+    UnprocessableEntityError,
 )
 from typing import cast
 
@@ -143,15 +145,20 @@ def _is_tpd_exhaustion(exc: Exception) -> bool:
     return "tokens per day" in msg or "(tpd)" in msg
 
 
-def _is_invalid_model(exc: Exception) -> bool:
+def _is_fatal_client_error(exc: Exception) -> bool:
     if isinstance(exc, BadRequestError):
         msg = str(exc).lower()
-        return "invalid model" in msg or "invalid_model" in msg
+        if "invalid model" in msg or "invalid_model" in msg:
+            return True
+    if isinstance(exc, PermissionDeniedError):
+        return True
+    if isinstance(exc, UnprocessableEntityError):
+        return True
     return False
 
 
 def _is_retryable_error(exc: Exception) -> bool:
-    if _is_invalid_model(exc):
+    if _is_fatal_client_error(exc):
         return False
     if isinstance(exc, (APITimeoutError, APIConnectionError, RateLimitError, InternalServerError)):
         return True
@@ -317,16 +324,29 @@ class OpenAIJsonClient:
         raise OpenAIJsonError(f"OpenAI JSON completion failed after retries: {last_error}")
 
 
+_PROVIDER_UNSUPPORTED_PARAMS: dict[str, set[str]] = {
+    "mistral": {"seed"},
+    "cerebras": {"seed"},
+}
+
+
 class AsyncOpenAIJsonClient:
-    def __init__(self, config: OpenAIJsonClientConfig, *, api_keys: list[str] | None = None):
+    def __init__(self, config: OpenAIJsonClientConfig, *, api_keys: list[str] | None = None, provider: str | None = None):
         self._config = config
         base_url = config.base_url if config.base_url is not None else _load_openai_base_url()
+        self._provider = provider or _detect_provider(base_url)
         keys = api_keys if api_keys is not None else _load_all_api_keys()
         self._clients = [AsyncOpenAI(api_key=k, base_url=base_url) for k in keys]
         self._client = self._clients[0]
         self._key_index = 0
         self._exhausted_keys: set[int] = set()
         self._total_tokens = 0
+
+    def _strip_unsupported(self, kwargs: dict[str, Any]) -> dict[str, Any]:
+        unsupported = _PROVIDER_UNSUPPORTED_PARAMS.get(self._provider, set())
+        for k in unsupported:
+            kwargs.pop(k, None)
+        return kwargs
 
     @property
     def total_tokens(self) -> int:
@@ -404,6 +424,7 @@ class AsyncOpenAIJsonClient:
                     kwargs["seed"] = seed
                 if _uses_reasoning_effort(self._config.model):
                     kwargs["reasoning_effort"] = "high"
+                self._strip_unsupported(kwargs)
                 create = cast(Any, self._client.chat.completions.create)
                 resp = await create(**kwargs)
                 self._track_usage(resp)
@@ -544,6 +565,7 @@ class AsyncOpenAIJsonClient:
                     kwargs["seed"] = seed
                 if _uses_reasoning_effort(self._config.model):
                     kwargs["reasoning_effort"] = "high"
+                self._strip_unsupported(kwargs)
                 create = cast(Any, self._client.chat.completions.create)
                 resp = await create(**kwargs)
                 self._track_usage(resp)
@@ -656,6 +678,7 @@ class AsyncOpenAIJsonClient:
                     extra["seed"] = seed
                 if reasoning_effort is not None:
                     extra["reasoning_effort"] = reasoning_effort
+                self._strip_unsupported(extra)
                 resp = await self._client.chat.completions.create(
                     model=self._config.model,
                     temperature=self._config.temperature if temperature is None else temperature,
@@ -785,6 +808,7 @@ class AsyncOpenAIJsonClient:
                 }
                 if seed is not None:
                     kwargs["seed"] = seed
+                self._strip_unsupported(kwargs)
                 create = cast(Any, self._client.chat.completions.create)
                 resp = await create(**kwargs)
                 self._track_usage(resp)
@@ -865,22 +889,31 @@ class AsyncOpenAIJsonClient:
         raise OpenAIJsonError(f"OpenAI text completion failed after retries (acomplete_text_user_only): {last_error}")
 
 
+# Canonical model IDs are provider-agnostic and use only open-weight, non-proprietary
+# families (Meta Llama / Mistral / Qwen). Free-tier accessible on Groq. Deliberately
+# no OpenAI-branded IDs (gpt-oss-*, gpt-*): user policy is open-source only, and the
+# `openai/gpt-oss-120b` route on Groq is paid-tier-locked (403 tier_not_allowed) which
+# previously stalled Gate 1 runs.
 _PROVIDER_MODEL_MAP: dict[str, dict[str, str]] = {
     "groq": {
-        "openai/gpt-oss-20b": "openai/gpt-oss-20b",
-        "openai/gpt-oss-120b": "openai/gpt-oss-120b",
+        "llama-3.1-8b": "llama-3.1-8b-instant",
+        "llama-3.3-70b": "llama-3.3-70b-versatile",
+        "qwen3-32b": "qwen/qwen3-32b",
     },
     "mistral": {
-        "openai/gpt-oss-20b": "mistral-small-latest",
-        "openai/gpt-oss-120b": "mistral-large-latest",
+        "llama-3.1-8b": "mistral-small-latest",
+        "llama-3.3-70b": "open-mistral-nemo",
+        "qwen3-32b": "mistral-small-latest",
     },
     "together": {
-        "openai/gpt-oss-20b": "meta-llama/Llama-3.1-8B-Instruct-Turbo",
-        "openai/gpt-oss-120b": "meta-llama/Llama-3.1-70B-Instruct-Turbo",
+        "llama-3.1-8b": "meta-llama/Llama-3.1-8B-Instruct-Turbo",
+        "llama-3.3-70b": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+        "qwen3-32b": "Qwen/Qwen2.5-32B-Instruct-Turbo",
     },
     "cerebras": {
-        "openai/gpt-oss-20b": "llama-3.3-70b",
-        "openai/gpt-oss-120b": "llama-3.3-70b",
+        "llama-3.1-8b": "llama3.1-8b",
+        "llama-3.3-70b": "llama-3.3-70b",
+        "qwen3-32b": "llama-3.3-70b",
     },
 }
 
@@ -957,7 +990,7 @@ class MultiProviderClient:
                 retry_jitter=config.retry_jitter,
                 request_timeout_s=config.request_timeout_s,
             )
-            self._clients.append(AsyncOpenAIJsonClient(cfg, api_keys=keys))
+            self._clients.append(AsyncOpenAIJsonClient(cfg, api_keys=keys, provider=provider_name))
             self._provider_names.append(provider_name)
         self._active_index = 0
         print(f"MultiProvider: {len(self._clients)} providers — "
@@ -971,6 +1004,15 @@ class MultiProviderClient:
     def total_tokens(self) -> int:
         return sum(c.total_tokens for c in self._clients)
 
+    def _should_failover(self, exc: Exception) -> bool:
+        if isinstance(exc, DailyBudgetExhaustedError):
+            return True
+        if isinstance(exc, OpenAIJsonError):
+            return True
+        if _is_fatal_client_error(exc):
+            return True
+        return False
+
     async def acomplete_json(self, **kwargs: Any) -> dict[str, Any]:
         last_exc: Exception | None = None
         for i in range(len(self._clients)):
@@ -979,12 +1021,12 @@ class MultiProviderClient:
                 result = await self._clients[idx].acomplete_json(**kwargs)
                 self._active_index = idx
                 return result
-            except DailyBudgetExhaustedError as exc:
+            except Exception as exc:
                 last_exc = exc
-                continue
-        raise DailyBudgetExhaustedError(
-            f"All {len(self._clients)} providers exhausted daily budget: {last_exc}"
-        )
+                if self._should_failover(exc) and i < len(self._clients) - 1:
+                    continue
+                raise
+        raise last_exc  # type: ignore[misc]
 
     async def acomplete_text(self, **kwargs: Any) -> str:
         last_exc: Exception | None = None
@@ -994,12 +1036,12 @@ class MultiProviderClient:
                 result = await self._clients[idx].acomplete_text(**kwargs)
                 self._active_index = idx
                 return result
-            except DailyBudgetExhaustedError as exc:
+            except Exception as exc:
                 last_exc = exc
-                continue
-        raise DailyBudgetExhaustedError(
-            f"All {len(self._clients)} providers exhausted daily budget: {last_exc}"
-        )
+                if self._should_failover(exc) and i < len(self._clients) - 1:
+                    continue
+                raise
+        raise last_exc  # type: ignore[misc]
 
     async def acomplete_json_schema(self, **kwargs: Any) -> dict[str, Any]:
         last_exc: Exception | None = None
@@ -1009,12 +1051,12 @@ class MultiProviderClient:
                 result = await self._clients[idx].acomplete_json_schema(**kwargs)
                 self._active_index = idx
                 return result
-            except DailyBudgetExhaustedError as exc:
+            except Exception as exc:
                 last_exc = exc
-                continue
-        raise DailyBudgetExhaustedError(
-            f"All {len(self._clients)} providers exhausted daily budget: {last_exc}"
-        )
+                if self._should_failover(exc) and i < len(self._clients) - 1:
+                    continue
+                raise
+        raise last_exc  # type: ignore[misc]
 
     async def acomplete_text_user_only(self, **kwargs: Any) -> str:
         last_exc: Exception | None = None
@@ -1024,9 +1066,9 @@ class MultiProviderClient:
                 result = await self._clients[idx].acomplete_text_user_only(**kwargs)
                 self._active_index = idx
                 return result
-            except DailyBudgetExhaustedError as exc:
+            except Exception as exc:
                 last_exc = exc
-                continue
-        raise DailyBudgetExhaustedError(
-            f"All {len(self._clients)} providers exhausted daily budget: {last_exc}"
-        )
+                if self._should_failover(exc) and i < len(self._clients) - 1:
+                    continue
+                raise
+        raise last_exc  # type: ignore[misc]

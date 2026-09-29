@@ -64,6 +64,13 @@ class NumericalVerifier(Verifier):
 
     def __init__(self, tolerance: float = 0.01):
         self._tolerance = tolerance
+        self._diagnostics: list[dict] = []
+
+    def get_diagnostics(self) -> list[dict]:
+        return list(self._diagnostics)
+
+    def clear_diagnostics(self) -> None:
+        self._diagnostics.clear()
 
     @property
     def name(self) -> str:
@@ -127,6 +134,16 @@ class NumericalVerifier(Verifier):
         else:
             status = JudgementStatus.contradicted
             confidence = 0.6
+
+        self._diagnostics.append({
+            "claim_id": claim.claim_id,
+            "claim_text": claim.text[:200],
+            "claim_numbers": claim_numbers,
+            "context_numbers": context_numbers[:20],
+            "matched": matched,
+            "match_ratio": round(match_ratio, 4),
+            "verdict": status.value,
+        })
 
         return VerificationResult(
             claim_id=claim.claim_id,

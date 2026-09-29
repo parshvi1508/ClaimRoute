@@ -49,6 +49,13 @@ class ComparativeVerifier(Verifier):
 
     def __init__(self, nli: NLIVerifier | None = None):
         self._nli = nli or NLIVerifier()
+        self._diagnostics: list[dict] = []
+
+    def get_diagnostics(self) -> list[dict]:
+        return list(self._diagnostics)
+
+    def clear_diagnostics(self) -> None:
+        self._diagnostics.clear()
 
     @property
     def name(self) -> str:
@@ -92,6 +99,18 @@ class ComparativeVerifier(Verifier):
         else:
             final_status = orig_status
             confidence = original_result.confidence * 0.7
+
+        self._diagnostics.append({
+            "claim_id": claim.claim_id,
+            "claim_text": claim.text[:200],
+            "negated_text": negated_text[:200] if negated_text else None,
+            "original_verdict": orig_status.value,
+            "negated_verdict": neg_status.value,
+            "final_verdict": final_status.value,
+            "original_confidence": round(original_result.confidence, 4),
+            "negated_confidence": round(negated_result.confidence, 4),
+            "final_confidence": round(confidence, 4),
+        })
 
         return VerificationResult(
             claim_id=claim.claim_id,

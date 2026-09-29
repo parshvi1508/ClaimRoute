@@ -6,8 +6,8 @@ from pydantic import BaseModel, Field
 class VerifyConfig(BaseModel):
     chunk_window: int = 25
     chunk_overlap: int = 10
-    extraction_model: str = "openai/gpt-oss-20b"
-    fallback_model: str = "openai/gpt-oss-120b"
+    extraction_model: str = "qwen3-32b"
+    fallback_model: str = "llama-3.3-70b"
 
 
 class VerifyRequest(BaseModel):

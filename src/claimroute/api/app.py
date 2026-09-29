@@ -144,8 +144,8 @@ async def health():
 async def config():
     return {
         "chunking": {"window_sentences": 25, "overlap_sentences": 10},
-        "extraction_model": "openai/gpt-oss-20b",
-        "fallback_model": "openai/gpt-oss-120b",
+        "extraction_model": "qwen3-32b",
+        "fallback_model": "llama-3.3-70b",
         "nli_model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
         "version": claimroute.__version__,
     }

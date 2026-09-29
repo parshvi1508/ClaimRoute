@@ -29,9 +29,15 @@ class NLIVerifier(Verifier):
         if self._model is not None:
             return
         self._tokenizer = AutoTokenizer.from_pretrained(self._model_name)
-        self._model = AutoModelForSequenceClassification.from_pretrained(self._model_name)
-        self._model.to(self._device)
-        self._model.eval()
+        model = AutoModelForSequenceClassification.from_pretrained(self._model_name)
+        # Use both T4 GPUs via DataParallel when available. NLI is a tiny share
+        # of wall time (LLM API dominates), but sharding is free and prevents
+        # OOM on longer contexts.
+        if self._device == "cuda" and torch.cuda.device_count() >= 2:
+            model = torch.nn.DataParallel(model, device_ids=list(range(torch.cuda.device_count())))
+        model.to(self._device)
+        model.eval()
+        self._model = model
 
     @property
     def name(self) -> str:
@@ -44,21 +50,37 @@ class NLIVerifier(Verifier):
         self._diagnostics.clear()
 
     def _classify(self, premise: str, hypothesis: str) -> tuple[str, dict[str, float], bool]:
+        results = self._classify_batch([(premise, hypothesis)])
+        return results[0]
+
+    def _classify_batch(self, pairs: list[tuple[str, str]]) -> list[tuple[str, dict[str, float], bool]]:
+        """Batched NLI: pack all (premise, hypothesis) pairs into one forward
+        pass. Roughly N times faster than N sequential calls for claims that
+        span multiple chunks."""
         self._load()
+        if not pairs:
+            return []
+        premises = [p for p, _ in pairs]
+        hyps = [h for _, h in pairs]
         inputs = self._tokenizer(
-            premise,
-            hypothesis,
+            premises,
+            hyps,
             return_tensors="pt",
             truncation=True,
+            padding=True,
             max_length=512,
         ).to(self._device)
-        truncated = inputs["input_ids"].shape[1] >= 512
+        seq_lens = inputs["attention_mask"].sum(dim=1).tolist()
         with torch.no_grad():
             logits = self._model(**inputs).logits
-        probs = torch.softmax(logits, dim=-1)[0].cpu().tolist()
-        scores = {_LABEL_MAP[i]: probs[i] for i in range(3)}
-        predicted = max(scores, key=lambda k: scores[k])
-        return predicted, scores, truncated
+        probs = torch.softmax(logits, dim=-1).cpu().tolist()
+        out = []
+        for i, p in enumerate(probs):
+            scores = {_LABEL_MAP[j]: p[j] for j in range(3)}
+            predicted = max(scores, key=lambda k: scores[k])
+            truncated = seq_lens[i] >= 512
+            out.append((predicted, scores, truncated))
+        return out
 
     async def averify(
         self,
@@ -67,11 +89,13 @@ class NLIVerifier(Verifier):
     ) -> VerificationResult:
         t0 = time.perf_counter()
 
+        # Batch all chunks in one forward pass instead of N sequential.
+        pairs = [(chunk.prompt_text, claim.text) for chunk in chunks]
+        batch_results = self._classify_batch(pairs)
+
         votes: list[tuple[JudgementStatus, float, list[EvidenceSpan], dict[str, float]]] = []
 
-        for chunk in chunks:
-            label, scores, truncated = self._classify(chunk.prompt_text, claim.text)
-
+        for chunk, (label, scores, truncated) in zip(chunks, batch_results):
             self._diagnostics.append({
                 "claim_id": claim.claim_id,
                 "claim_text": claim.text[:200],

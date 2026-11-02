@@ -286,13 +286,19 @@ function hist2bars(hist) {
     document.getElementById('kaggle-sub').textContent = cfgText;
 
     const sign = D.A_minus_B_f1 >= 0 ? '+' : '';
-    const verdict = D.A_minus_B_f1 > 0.005 ? 'wins' : (D.A_minus_B_f1 < -0.005 ? 'loses to' : 'ties');
+    // Non-overlapping CIs = statistically significant
+    const sig = (A.bootstrap_f1_95ci.lo_95 > B.bootstrap_f1_95ci.hi_95) ? 'wins'
+              : (B.bootstrap_f1_95ci.lo_95 > A.bootstrap_f1_95ci.hi_95) ? 'loses to'
+              : 'ties with';
+    const sigNote = sig === 'ties with'
+      ? ' (95% CIs overlap — the +pp lift is not statistically significant at this n)'
+      : '';
     document.getElementById('kaggle-headline').innerHTML =
-      `On ${A.n_samples} samples, routed <b>${verdict}</b> NLI-only. ` +
+      `On ${A.n_samples} samples, routed <b>${sig}</b> NLI-only${sigNote}. ` +
       `A F1 = <b>${A.confusion.f1.toFixed(3)}</b> [${A.bootstrap_f1_95ci.lo_95.toFixed(3)}, ${A.bootstrap_f1_95ci.hi_95.toFixed(3)}] · ` +
       `B F1 = <b>${B.confusion.f1.toFixed(3)}</b> [${B.bootstrap_f1_95ci.lo_95.toFixed(3)}, ${B.bootstrap_f1_95ci.hi_95.toFixed(3)}] · ` +
       `Δ = <b>${sign}${D.A_minus_B_f1.toFixed(3)}</b>. ` +
-      `Latency speedup ${D.A_latency_speedup_x || 'n/a'}×.`;
+      `Latency ratio A/B = ${D.A_latency_speedup_x || 'n/a'}×.`;
 
     // F1 with error bars
     Plotly.newPlot('kaggle-f1', [{

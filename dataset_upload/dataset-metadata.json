@@ -1,0 +1,7 @@
+{
+  "title": "ClaimRoute source + RAGTruth-Enhance",
+  "id": "jainp1508/claimroute-src",
+  "licenses": [{"name": "CC0-1.0"}],
+  "keywords": ["hallucination", "rag", "nli", "faithfulness"],
+  "subtitle": "Source code snapshot for the ClaimRoute Kaggle eval kernel"
+}

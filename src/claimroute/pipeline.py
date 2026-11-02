@@ -86,10 +86,16 @@ class ClaimRoutePipeline:
         extraction_model: str = "qwen3-32b",
         extraction_base_url: str | None = None,
         use_multi_provider: bool = False,
+        extractor: object | None = None,
     ):
         self._router = router or build_default_router()
         self._chunking = chunking or ChunkingConfig(window_sentences=25, overlap_sentences=10)
         self._calibrator = calibrator
+
+        if extractor is not None:
+            self._llm = None
+            self._extractor = extractor
+            return
 
         if use_multi_provider:
             config = OpenAIJsonClientConfig(model=extraction_model)

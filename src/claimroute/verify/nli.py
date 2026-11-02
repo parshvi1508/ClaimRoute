@@ -11,7 +11,12 @@ from claimroute.verify.base import Verifier
 from rt4chart.detectors.rt.judge import PreparedChunk
 from rt4chart.dto import EvidenceSpan, JudgementStatus
 
-_NLI_MODEL_NAME = "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
+import os as _os
+
+_NLI_MODEL_NAME = _os.environ.get(
+    "NLI_MODEL",
+    "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+)
 _LABEL_MAP = {0: "entailment", 1: "neutral", 2: "contradiction"}
 
 

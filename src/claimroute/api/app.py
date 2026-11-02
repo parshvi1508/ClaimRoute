@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 import claimroute
 from claimroute.api.schemas import (
@@ -25,10 +29,58 @@ from rt4chart.dto import Sample
 _pipeline: ClaimRoutePipeline | None = None
 
 
+def _build_pipeline() -> ClaimRoutePipeline:
+    """
+    Build pipeline per CLAIMROUTE_MODE env:
+      local  = LocalSentenceExtractor + NLI/deterministic (no network)
+      ollama = Ollama extractor at http://localhost:11434/v1 + local router
+      groq   = default (needs GROQ_API_KEY)
+    """
+    mode = os.environ.get("CLAIMROUTE_MODE", "local").lower()
+    from claimroute.router import VerificationRouter
+    from claimroute.types import ClaimType
+    from claimroute.verify.comparative import ComparativeVerifier
+    from claimroute.verify.nli import NLIVerifier
+    from claimroute.verify.numerical import NumericalVerifier
+    from claimroute.verify.temporal import TemporalVerifier
+    from rt4chart.detectors.rt.config import ChunkingConfig
+
+    nli = NLIVerifier(device="cpu")
+    local_router = VerificationRouter(
+        verifiers={
+            ClaimType.FACTUAL: nli,
+            ClaimType.NUMERIC: NumericalVerifier(),
+            ClaimType.TEMPORAL: TemporalVerifier(),
+            ClaimType.COMPARISON: ComparativeVerifier(nli=nli),
+            ClaimType.ENTITY: nli,
+            ClaimType.OTHER: nli,
+        },
+        fallback=nli,
+    )
+    chunking = ChunkingConfig(window_sentences=60, overlap_sentences=5)
+
+    if mode == "local":
+        from claimroute.extract.local import LocalSentenceExtractor
+        return ClaimRoutePipeline(
+            router=local_router,
+            extractor=LocalSentenceExtractor(),
+            chunking=chunking,
+        )
+    if mode == "ollama":
+        os.environ.setdefault("OPENAI_API_KEY", "ollama-local")
+        return ClaimRoutePipeline(
+            router=local_router,
+            extraction_model=os.environ.get("OLLAMA_MODEL", "qwen2.5:7b"),
+            extraction_base_url=os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434/v1"),
+            chunking=chunking,
+        )
+    return ClaimRoutePipeline()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _pipeline
-    _pipeline = ClaimRoutePipeline()
+    _pipeline = _build_pipeline()
     yield
     _pipeline = None
 
@@ -143,9 +195,21 @@ async def health():
 @app.get("/config")
 async def config():
     return {
-        "chunking": {"window_sentences": 25, "overlap_sentences": 10},
-        "extraction_model": "qwen3-32b",
-        "fallback_model": "llama-3.3-70b",
-        "nli_model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+        "mode": os.environ.get("CLAIMROUTE_MODE", "local"),
+        "nli_model": os.environ.get("NLI_MODEL", "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"),
+        "ollama_model": os.environ.get("OLLAMA_MODEL", "qwen2.5:7b"),
         "version": claimroute.__version__,
     }
+
+
+_WEB_DIR = Path(__file__).resolve().parents[3] / "web"
+if _WEB_DIR.exists():
+    app.mount("/ui", StaticFiles(directory=str(_WEB_DIR), html=True), name="ui")
+
+
+@app.get("/")
+async def root():
+    index = _WEB_DIR / "index.html"
+    if index.exists():
+        return FileResponse(str(index))
+    return {"name": "ClaimRoute", "endpoints": ["/verify", "/batch", "/health", "/config", "/ui"]}

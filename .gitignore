@@ -25,8 +25,13 @@ venv
 .uv_cache/
 .precommit_cache/
 .virtualenv_data/
-.precommit_cache/
-.virtualenv_data/
+
+# Pipeline outputs (regenerable, keep repo small)
+outputs/
+web/data/profile.json
+
+# HF model cache (gets huge)
+~/.cache/huggingface/
 
 
 # log / output

@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ClaimRoute — Results Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Fraunces:wght@600&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --surface: #12161c;
+    --surface-2: #181d25;
+    --border: #232a35;
+    --ink: #e8edf3;
+    --ink-dim: #a8b2bf;
+    --ink-mute: #6a7383;
+
+    --brand: #6ea8ff;      /* ClaimRoute blue */
+    --good: #4ec37b;
+    --bad:  #ff6a6a;
+    --warn: #e0a855;
+
+    /* categorical palette (fixed order; validated for CVD) */
+    --c1: #6ea8ff;  /* factual / nli */
+    --c2: #b991f5;  /* numeric / numerical */
+    --c3: #4fc3b3;  /* temporal */
+    --c4: #e0a855;  /* comparison / comparative */
+    --c5: #f58e73;  /* entity */
+    --c6: #8b949e;  /* other */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: 'Inter', ui-sans-serif, system-ui, Segoe UI, Roboto; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 28px 60px; }
+
+  header.top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 36px; }
+  header.top .brand { font-weight: 700; letter-spacing: -0.2px; font-size: 15px; }
+  header.top .brand span { color: var(--ink-mute); font-weight: 400; margin-left: 10px; }
+  header.top nav a { color: var(--ink-mute); text-decoration: none; margin-left: 18px; font-size: 12px; }
+  header.top nav a:hover { color: var(--brand); }
+
+  /* HERO */
+  .hero { margin-bottom: 44px; }
+  .hero .eyebrow { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--brand); font-weight: 600; margin-bottom: 10px; }
+  .hero h1 { font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 40px; line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.5px; }
+  .hero h1 em { font-style: italic; color: var(--brand); }
+  .hero .sub { color: var(--ink-dim); max-width: 760px; font-size: 15px; }
+
+  .hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 28px; }
+  @media (max-width: 820px) { .hero-stats { grid-template-columns: repeat(2, 1fr); } }
+  .big-stat { padding: 20px 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+  .big-stat .label { font-size: 11px; letter-spacing: 0.6px; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 10px; }
+  .big-stat .num { font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 36px; line-height: 1; letter-spacing: -0.5px; }
+  .big-stat .num.good { color: var(--good); }
+  .big-stat .foot { font-size: 11px; color: var(--ink-mute); margin-top: 8px; }
+
+  /* SECTIONS */
+  section { margin-top: 54px; }
+  section > .section-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  section > .section-head h2 { font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 22px; letter-spacing: -0.3px; margin: 0; }
+  section > .section-head .caption { color: var(--ink-mute); font-size: 12px; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+  .panel.pad-sm { padding: 14px 16px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  @media (max-width: 820px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .chart-title { font-size: 12px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; margin-bottom: 10px; }
+
+  /* INSIGHT CARD */
+  .insight { padding: 20px 22px; background: linear-gradient(180deg, rgba(110,168,255,0.06), rgba(110,168,255,0.0)); border: 1px solid rgba(110,168,255,0.25); border-radius: 12px; margin-bottom: 18px; }
+  .insight .tag { font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--brand); font-weight: 700; margin-bottom: 6px; }
+  .insight .headline { font-family: 'Fraunces', Georgia, serif; font-size: 20px; letter-spacing: -0.2px; }
+  .insight code { font-family: 'JetBrains Mono', ui-monospace; font-size: 13px; color: var(--brand); background: rgba(110,168,255,0.08); padding: 1px 6px; border-radius: 4px; }
+
+  /* TABLE */
+  table.rt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  table.rt th { color: var(--ink-mute); text-transform: uppercase; font-size: 10px; letter-spacing: 0.8px; font-weight: 600; padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); background: var(--surface-2); position: sticky; top: 0; }
+  table.rt td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  table.rt tr:last-child td { border-bottom: 0; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase; }
+  .pill-ok  { background: rgba(78,195,123,0.14);  color: var(--good); }
+  .pill-bad { background: rgba(255,106,106,0.14); color: var(--bad); }
+  .mono { font-family: 'JetBrains Mono', ui-monospace; }
+
+  footer { margin-top: 60px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--ink-mute); font-size: 11px; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">ClaimRoute <span>· type-routed hallucination detection</span></div>
+  <nav>
+    <a href="/">Verify UI</a>
+    <a href="/health">/health</a>
+    <a href="/config">/config</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="eyebrow">Day 1 · on-device · no API egress</div>
+  <h1 id="hero-h1">Type-routing a RAG verifier,<br/>end-to-end on a <em>laptop CPU</em>.</h1>
+  <p class="sub" id="hero-sub">RT4CHART extracts a <code>claim_type</code> for every claim but never uses it. ClaimRoute closes that loop: each typed claim goes to a specialised verifier instead of one generic LLM judge.</p>
+  <div class="hero-stats" id="hero-stats"></div>
+</div>
+
+<!-- THE FLOW -->
+<section>
+  <div class="section-head">
+    <h2>The novelty, as a flow</h2>
+    <div class="caption">claims → claim type → verifier → verdict</div>
+  </div>
+  <div class="insight" id="flow-insight">
+    <div class="tag">What this says</div>
+    <div class="headline" id="flow-headline">…</div>
+  </div>
+  <div class="panel"><div id="sankey" style="width:100%;height:420px"></div></div>
+</section>
+
+<!-- EVIDENCE -->
+<section>
+  <div class="section-head">
+    <h2>Evidence</h2>
+    <div class="caption">RAGTruth-Enhance test subset</div>
+  </div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="chart-title">Case-level confusion</div>
+      <div id="confusion" style="width:100%;height:300px"></div>
+    </div>
+    <div class="panel">
+      <div class="chart-title">Per-sample latency (CPU, DeBERTa-base)</div>
+      <div id="latency" style="width:100%;height:300px"></div>
+    </div>
+  </div>
+
+  <div style="height:14px"></div>
+
+  <div class="panel pad-sm">
+    <div class="chart-title">Per-sample results</div>
+    <div id="run-table" style="max-height:380px; overflow:auto;"></div>
+  </div>
+</section>
+
+<!-- CONFIDENCE -->
+<section>
+  <div class="section-head">
+    <h2>Verifier confidence by claim type</h2>
+    <div class="caption">how sure each verifier is of its calls</div>
+  </div>
+  <div class="panel"><div id="confidence" style="width:100%;height:360px"></div></div>
+</section>
+
+<!-- DATASET CONTEXT -->
+<section>
+  <div class="section-head">
+    <h2>Dataset context — RAGTruth-Enhance</h2>
+    <div class="caption">what the evaluator draws from</div>
+  </div>
+  <div class="grid-3">
+    <div class="panel"><div class="chart-title">Samples by task</div><div id="ds-task" style="height:220px"></div></div>
+    <div class="panel"><div class="chart-title">Hallucination rate by task</div><div id="ds-task-hall" style="height:220px"></div></div>
+    <div class="panel"><div class="chart-title">Samples by generator model</div><div id="ds-model" style="height:220px"></div></div>
+  </div>
+
+  <div style="height:14px"></div>
+
+  <div class="grid-2">
+    <div class="panel"><div class="chart-title">Answer length distribution (chars)</div><div id="ds-answer" style="height:220px"></div></div>
+    <div class="panel"><div class="chart-title">Context length distribution (chars)</div><div id="ds-context" style="height:220px"></div></div>
+  </div>
+</section>
+
+<footer>
+  <span>generated <span id="gen-time" class="mono"></span></span>
+  <span>DeBERTa-v3-base-MNLI · dateutil · regex+arith · spaCy</span>
+</footer>
+</div>
+
+<script>
+const CSS = getComputedStyle(document.documentElement);
+const C = {
+  ink:  CSS.getPropertyValue('--ink').trim(),
+  dim:  CSS.getPropertyValue('--ink-dim').trim(),
+  mute: CSS.getPropertyValue('--ink-mute').trim(),
+  surface: CSS.getPropertyValue('--surface').trim(),
+  border: CSS.getPropertyValue('--border').trim(),
+  brand: CSS.getPropertyValue('--brand').trim(),
+  good: CSS.getPropertyValue('--good').trim(),
+  bad:  CSS.getPropertyValue('--bad').trim(),
+  warn: CSS.getPropertyValue('--warn').trim(),
+};
+const PAL = {
+  factual: CSS.getPropertyValue('--c1').trim(),
+  numeric: CSS.getPropertyValue('--c2').trim(),
+  temporal: CSS.getPropertyValue('--c3').trim(),
+  comparison: CSS.getPropertyValue('--c4').trim(),
+  entity: CSS.getPropertyValue('--c5').trim(),
+  other: CSS.getPropertyValue('--c6').trim(),
+  nli: CSS.getPropertyValue('--c1').trim(),
+  numerical: CSS.getPropertyValue('--c2').trim(),
+  comparative: CSS.getPropertyValue('--c4').trim(),
+  llm_fallback: CSS.getPropertyValue('--c5').trim(),
+  entailed:       CSS.getPropertyValue('--good').trim(),
+  contradicted:   CSS.getPropertyValue('--bad').trim(),
+  not_in_context: CSS.getPropertyValue('--warn').trim(),
+};
+const colorFor = (k, fb) => PAL[k] || fb || C.brand;
+
+const LAYOUT = {
+  paper_bgcolor: C.surface,
+  plot_bgcolor: C.surface,
+  font: { color: C.dim, size: 11.5, family: 'Inter, ui-sans-serif' },
+  margin: { l: 48, r: 20, t: 10, b: 36 },
+  xaxis: { gridcolor: C.border, zerolinecolor: C.border, linecolor: C.border, tickfont: { color: C.mute } },
+  yaxis: { gridcolor: C.border, zerolinecolor: C.border, linecolor: C.border, tickfont: { color: C.mute } },
+  legend: { bgcolor: 'rgba(0,0,0,0)', font: { color: C.dim }, orientation: 'h', y: -0.22 },
+  hoverlabel: { bgcolor: '#1b2129', bordercolor: C.border, font: { color: C.ink } },
+};
+const CFG = { displayModeBar: false, responsive: true };
+
+function bigStat(label, num, foot, cls = '') {
+  return `<div class="big-stat"><div class="label">${label}</div><div class="num ${cls}">${num}</div>${foot ? `<div class="foot">${foot}</div>` : ''}</div>`;
+}
+
+function hist2bars(hist) {
+  const centers = hist.bin_edges.slice(0, -1).map((e, i) => (e + hist.bin_edges[i + 1]) / 2);
+  return [centers, hist.counts];
+}
+
+(async () => {
+  const data = await fetch('/ui/data/profile.json').then(r => r.json());
+  document.getElementById('gen-time').textContent = data.generated_at.slice(0, 19).replace('T', ' ') + ' UTC';
+  const ds = data.dataset;
+  const runs = data.runs || {};
+  const runName = Object.keys(runs)[0];
+  const run = runs[runName];
+
+  // ---------- HERO ----------
+  if (run) {
+    const c = run.confusion;
+    const uniqVerifiers = Object.keys(run.verifier_counts).length;
+    document.getElementById('hero-stats').innerHTML = [
+      bigStat('F1 (case level)', c.f1.toFixed(2), `P ${c.precision.toFixed(2)} · R ${c.recall.toFixed(2)}`, 'good'),
+      bigStat('Samples', run.n_samples, `${c.tp} TP · ${c.fp} FP · ${c.fn} FN · ${c.tn} TN`),
+      bigStat('Verifiers hit', uniqVerifiers, Object.keys(run.verifier_counts).join(' · ')),
+      bigStat('API calls', '0', 'everything on-device, CPU only'),
+    ].join('');
+  } else {
+    document.getElementById('hero-stats').innerHTML =
+      bigStat('status', 'no run yet', 'run scripts/day1_local_run.py first');
+  }
+
+  // ---------- SANKEY ----------
+  if (run && Object.keys(run.per_type_status).length) {
+    const typeKeys = Object.keys(run.type_counts);
+    const verifierBy = {};  // type -> verifier (dominant)
+    // From per_type_status we don't get verifier mapping, but routing is 1:1
+    const typeToVerifier = {
+      factual: 'nli', entity: 'nli', other: 'nli',
+      numeric: 'numerical', temporal: 'temporal', comparison: 'comparative',
+    };
+    const statuses = ['entailed', 'contradicted', 'not_in_context'];
+
+    // Build nodes: Source(claims) -> type -> verifier -> status
+    const nodes = ['All claims'];
+    const nodeIdx = { 'All claims': 0 };
+    const addNode = (n) => { if (!(n in nodeIdx)) { nodeIdx[n] = nodes.length; nodes.push(n); } return nodeIdx[n]; };
+
+    typeKeys.forEach(t => addNode(`type:${t}`));
+    [...new Set(typeKeys.map(t => typeToVerifier[t] || 'nli'))].forEach(v => addNode(`verifier:${v}`));
+    statuses.forEach(s => addNode(`status:${s}`));
+
+    const links = { source: [], target: [], value: [], color: [] };
+    // All claims -> type
+    for (const t of typeKeys) {
+      const n = run.type_counts[t];
+      if (!n) continue;
+      links.source.push(0); links.target.push(nodeIdx[`type:${t}`]); links.value.push(n);
+      links.color.push(colorFor(t) + '55');
+    }
+    // type -> verifier (1:1 in local mode)
+    for (const t of typeKeys) {
+      const v = typeToVerifier[t] || 'nli';
+      const n = run.type_counts[t];
+      if (!n) continue;
+      links.source.push(nodeIdx[`type:${t}`]); links.target.push(nodeIdx[`verifier:${v}`]); links.value.push(n);
+      links.color.push(colorFor(t) + '55');
+    }
+    // verifier -> status (aggregated from per_type_status)
+    const verifierStatus = {};
+    for (const [t, cs] of Object.entries(run.per_type_status)) {
+      const v = typeToVerifier[t] || 'nli';
+      verifierStatus[v] = verifierStatus[v] || {};
+      for (const [st, n] of Object.entries(cs)) {
+        verifierStatus[v][st] = (verifierStatus[v][st] || 0) + n;
+      }
+    }
+    for (const [v, cs] of Object.entries(verifierStatus)) {
+      for (const [st, n] of Object.entries(cs)) {
+        links.source.push(nodeIdx[`verifier:${v}`]); links.target.push(nodeIdx[`status:${st}`]); links.value.push(n);
+        links.color.push(colorFor(st) + '55');
+      }
+    }
+
+    const nodeColors = nodes.map(n => {
+      if (n === 'All claims') return C.ink;
+      const [kind, name] = n.split(':');
+      return colorFor(name) || C.ink;
+    });
+    const nodeLabels = nodes.map(n => n.includes(':') ? n.split(':')[1] : n);
+
+    Plotly.newPlot('sankey', [{
+      type: 'sankey',
+      arrangement: 'snap',
+      node: { label: nodeLabels, color: nodeColors, pad: 18, thickness: 16,
+              line: { color: C.border, width: 1 },
+              hovertemplate: '%{label}: %{value} claims<extra></extra>' },
+      link: { ...links,
+              hovertemplate: '%{source.label} → %{target.label}: %{value}<extra></extra>' },
+    }], {
+      ...LAYOUT, margin: { l: 10, r: 10, t: 20, b: 10 },
+      font: { ...LAYOUT.font, size: 12 },
+    }, CFG);
+
+    const dominant = typeKeys.sort((a, b) => run.type_counts[b] - run.type_counts[a])[0];
+    const nUniq = new Set(typeKeys.map(t => typeToVerifier[t])).size;
+    document.getElementById('flow-headline').innerHTML =
+      `${run.n_samples} samples produced <b>${Object.values(run.type_counts).reduce((a,b)=>a+b,0)}</b> claims. ` +
+      `The router sent them to <b>${nUniq}</b> different verifiers — ` +
+      `NLI handled <b>${run.verifier_counts.nli || 0}</b>, deterministic verifiers handled the rest. ` +
+      `A single-verifier baseline (RT4CHART-style) would route everything through one LLM instead.`;
+  }
+
+  // ---------- CONFUSION ----------
+  if (run) {
+    const c = run.confusion;
+    const grid = [[c.tn, c.fp], [c.fn, c.tp]];
+    const labels = [
+      [`TN<br>${c.tn}`, `FP<br>${c.fp}`],
+      [`FN<br>${c.fn}`, `TP<br>${c.tp}`],
+    ];
+    Plotly.newPlot('confusion', [{
+      type: 'heatmap',
+      z: grid,
+      x: ['pred: clean', 'pred: hallucinated'],
+      y: ['gold: clean', 'gold: hallucinated'],
+      colorscale: [[0, C.surface], [0.5, '#1e2a3a'], [1, C.brand]],
+      showscale: false,
+      text: labels,
+      texttemplate: '%{text}',
+      textfont: { size: 20, color: C.ink, family: 'Fraunces, Georgia' },
+      hovertemplate: '%{y} / %{x}<br>count: %{z}<extra></extra>',
+      xgap: 2, ygap: 2,
+    }], { ...LAYOUT, margin: { l: 130, r: 20, t: 20, b: 50 } }, CFG);
+  }
+
+  // ---------- LATENCY ----------
+  if (run && run.sample_results) {
+    const latencies = run.sample_results.map(r => r.elapsed_sec);
+    const mean = run.latency.mean;
+    const latMax = Math.max(...latencies);
+    Plotly.newPlot('latency', [{
+      type: 'bar',
+      x: run.sample_results.map((r, i) => String(r.sample_id || `#${i+1}`)),
+      y: latencies,
+      marker: { color: latencies.map(l => l > mean ? C.warn : C.brand), line: { width: 0 } },
+      hovertemplate: 'sample %{x}<br>%{y:.1f} s<extra></extra>',
+    }], {
+      ...LAYOUT,
+      margin: { l: 48, r: 20, t: 20, b: 36 },
+      xaxis: { ...LAYOUT.xaxis, type: 'category' },
+      yaxis: { ...LAYOUT.yaxis,
+               title: { text: 'seconds', font: { color: C.mute, size: 11 } },
+               rangemode: 'tozero', range: [0, latMax * 1.15] },
+      shapes: [{ type: 'line', xref: 'paper', x0: 0, x1: 1, y0: mean, y1: mean,
+                 line: { color: C.mute, width: 1, dash: 'dot' } }],
+      annotations: [{ xref: 'paper', x: 1, y: mean, xanchor: 'right', yanchor: 'bottom',
+                      text: `mean ${mean.toFixed(1)} s`, showarrow: false,
+                      font: { color: C.mute, size: 10 } }],
+    }, CFG);
+
+    // ----- TABLE -----
+    const rows = run.sample_results;
+    const html = `<table class="rt"><thead><tr>
+      <th>sample</th><th>task</th><th>gold</th><th>pred</th>
+      <th style="text-align:right">claims</th>
+      <th style="text-align:right">contra</th>
+      <th style="text-align:right">p(hall)</th>
+      <th style="text-align:right">t (s)</th>
+      </tr></thead><tbody>` + rows.map(r => {
+        const ok = r.gold_hallucinated === r.predicted_hallucinated;
+        return `<tr>
+          <td class="mono">${r.sample_id}</td>
+          <td style="color:var(--ink-mute)">${r.task_type || ''}</td>
+          <td><span class="pill ${r.gold_hallucinated ? 'pill-bad' : 'pill-ok'}">${r.gold_hallucinated ? 'halluc' : 'clean'}</span></td>
+          <td><span class="pill ${r.predicted_hallucinated ? 'pill-bad' : 'pill-ok'}">${r.predicted_hallucinated ? 'halluc' : 'clean'}</span>${ok ? '' : ' <span style="color:var(--bad);font-size:10px">(miss)</span>'}</td>
+          <td class="mono" style="text-align:right">${r.n_claims}</td>
+          <td class="mono" style="text-align:right">${r.n_contradicted}</td>
+          <td class="mono" style="text-align:right">${(r.p_hall_noisy_or || 0).toFixed(3)}</td>
+          <td class="mono" style="text-align:right">${r.elapsed_sec.toFixed(1)}</td>
+        </tr>`;
+      }).join('') + '</tbody></table>';
+    document.getElementById('run-table').innerHTML = html;
+  }
+
+  // ---------- CONFIDENCE ----------
+  if (run) {
+    // Mean-with-range strip: a dot per claim type at its mean, horizontal line for min-max.
+    const entries = Object.entries(run.per_type_confidence);
+    const traces = entries.map(([t, info]) => {
+      // reconstruct min/max from histogram edges
+      const nonzero = info.hist.counts.map((c, i) => c > 0 ? i : -1).filter(i => i >= 0);
+      const lo = info.hist.bin_edges[nonzero[0] ?? 0];
+      const hi = info.hist.bin_edges[(nonzero[nonzero.length - 1] ?? 0) + 1];
+      return {
+        type: 'scatter', mode: 'markers',
+        name: `${t} (n=${info.n})`,
+        x: [info.mean], y: [t],
+        marker: { color: colorFor(t), size: 16, line: { color: C.ink, width: 1 } },
+        error_x: { type: 'data', symmetric: false,
+                   array: [hi - info.mean], arrayminus: [info.mean - lo],
+                   color: colorFor(t), thickness: 2, width: 6 },
+        hovertemplate: `<b>${t}</b><br>mean confidence: %{x:.3f}<br>n=${info.n}<extra></extra>`,
+      };
+    });
+    Plotly.newPlot('confidence', traces, {
+      ...LAYOUT,
+      showlegend: false,
+      margin: { l: 100, r: 30, t: 20, b: 40 },
+      xaxis: { ...LAYOUT.xaxis, range: [0, 1.02], title: { text: 'confidence (dot = mean, bar = observed range)', font: { color: C.mute, size: 11 } }, tickformat: '.1f' },
+      yaxis: { ...LAYOUT.yaxis, automargin: true },
+    }, CFG);
+  }
+
+  // ---------- DATASET ----------
+  const taskKeys = Object.keys(ds.by_task);
+  const taskVals = taskKeys.map(t => ds.by_task[t]);
+  Plotly.newPlot('ds-task', [{
+    type: 'bar',
+    x: taskKeys, y: taskVals,
+    marker: { color: C.brand, line: { width: 0 } },
+    text: taskVals, textposition: 'outside', textfont: { color: C.ink, size: 10 },
+    hovertemplate: '%{x}: %{y} samples<extra></extra>',
+  }], {
+    ...LAYOUT,
+    margin: { l: 40, r: 10, t: 20, b: 30 },
+    yaxis: { ...LAYOUT.yaxis, range: [0, Math.max(...taskVals) * 1.15] },
+  }, CFG);
+
+  const tasks = Object.keys(ds.task_gold);
+  const taskHall = tasks.map(t => ds.task_gold[t].rate * 100);
+  Plotly.newPlot('ds-task-hall', [{
+    type: 'bar',
+    x: tasks, y: taskHall,
+    marker: { color: C.bad, line: { width: 0 } },
+    text: taskHall.map(v => v.toFixed(0) + '%'),
+    textposition: 'outside',
+    textfont: { color: C.ink, size: 10 },
+    hovertemplate: '%{x}: %{y:.1f}% hallucinated<extra></extra>',
+  }], {
+    ...LAYOUT,
+    margin: { l: 40, r: 10, t: 20, b: 30 },
+    yaxis: { ...LAYOUT.yaxis, range: [0, 100], ticksuffix: '%', dtick: 25 },
+  }, CFG);
+
+  const modelKeys = Object.keys(ds.by_model).sort((a,b) => ds.by_model[b] - ds.by_model[a]);
+  Plotly.newPlot('ds-model', [{
+    type: 'bar', orientation: 'h',
+    x: modelKeys.map(k => ds.by_model[k]),
+    y: modelKeys,
+    marker: { color: C.brand, line: { width: 0 } },
+    hovertemplate: '%{y}: %{x} samples<extra></extra>',
+  }], {
+    ...LAYOUT, margin: { l: 150, r: 20, t: 10, b: 30 },
+  }, CFG);
+
+  function histChart(elId, hist, color) {
+    const [centers, counts] = hist2bars(hist);
+    Plotly.newPlot(elId, [{
+      type: 'bar', x: centers, y: counts,
+      marker: { color, line: { width: 0 } },
+      hovertemplate: '%{x:.0f} chars<br>%{y} samples<extra></extra>',
+    }], {
+      ...LAYOUT, margin: { l: 48, r: 10, t: 10, b: 30 },
+      bargap: 0.02,
+    }, CFG);
+  }
+  histChart('ds-answer', ds.answer_len_stats.hist, C.brand);
+  histChart('ds-context', ds.context_len_stats.hist, '#4fc3b3');
+})();
+</script>
+</body>
+</html>

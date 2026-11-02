@@ -33,6 +33,10 @@ web/data/profile.json
 # HF model cache (gets huge)
 ~/.cache/huggingface/
 
+# Kaggle dataset upload staging (regenerated each push)
+dataset_upload/*
+!dataset_upload/dataset-metadata.json
+
 
 # log / output
 outputs/

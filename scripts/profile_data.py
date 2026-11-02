@@ -178,17 +178,36 @@ def profile_runs() -> dict:
     return runs
 
 
+def load_kaggle_summary() -> dict | None:
+    """Pick up Kaggle A-vs-B summary if present."""
+    candidates = [
+        ROOT / "outputs" / "kaggle_full" / "results" / "summary.json",
+        ROOT / "outputs" / "kaggle_full" / "summary.json",
+    ]
+    for p in candidates:
+        if p.exists():
+            try:
+                return json.loads(p.read_text(encoding="utf-8"))
+            except Exception:
+                pass
+    return None
+
+
 def main() -> None:
     out_dir = ROOT / "web" / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
     profile = {
         "dataset": profile_dataset(),
         "runs": profile_runs(),
+        "kaggle": load_kaggle_summary(),
         "generated_at": __import__("datetime").datetime.utcnow().isoformat() + "Z",
     }
     out = out_dir / "profile.json"
     out.write_text(json.dumps(profile, indent=2), encoding="utf-8")
     print(f"[3] Wrote {out} ({out.stat().st_size // 1024} KB)")
+    if profile["kaggle"]:
+        print("    kaggle summary loaded: A_f1=", profile["kaggle"]["A_routed"]["confusion"]["f1"],
+              "B_f1=", profile["kaggle"]["B_nli_only"]["confusion"]["f1"])
 
 
 if __name__ == "__main__":

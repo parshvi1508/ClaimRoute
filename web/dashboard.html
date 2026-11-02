@@ -125,6 +125,39 @@
   <div class="panel"><div id="sankey" style="width:100%;height:420px"></div></div>
 </section>
 
+<!-- KAGGLE A VS B -->
+<section id="kaggle-section" style="display:none">
+  <div class="section-head">
+    <h2>GPU full-set eval — ClaimRoute vs NLI-only ablation</h2>
+    <div class="caption" id="kaggle-sub">Kaggle T4, DeBERTa-v3-large, bootstrap 95% CI</div>
+  </div>
+  <div class="insight" id="kaggle-insight">
+    <div class="tag">Headline</div>
+    <div class="headline" id="kaggle-headline">…</div>
+  </div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="chart-title">Case-level F1 with 95% bootstrap CI</div>
+      <div id="kaggle-f1" style="width:100%;height:260px"></div>
+    </div>
+    <div class="panel">
+      <div class="chart-title">Mean per-sample latency</div>
+      <div id="kaggle-latency" style="width:100%;height:260px"></div>
+    </div>
+  </div>
+  <div style="height:14px"></div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="chart-title">Per-task F1 — routed (A)</div>
+      <div id="kaggle-per-task-a" style="height:220px"></div>
+    </div>
+    <div class="panel">
+      <div class="chart-title">Per-task F1 — NLI-only (B)</div>
+      <div id="kaggle-per-task-b" style="height:220px"></div>
+    </div>
+  </div>
+</section>
+
 <!-- EVIDENCE -->
 <section>
   <div class="section-head">
@@ -243,6 +276,79 @@ function hist2bars(hist) {
   const runs = data.runs || {};
   const runName = Object.keys(runs)[0];
   const run = runs[runName];
+  const kag = data.kaggle;
+
+  // ---------- KAGGLE A vs B ----------
+  if (kag) {
+    document.getElementById('kaggle-section').style.display = '';
+    const A = kag.A_routed, B = kag.B_nli_only, D = kag.delta_A_vs_B;
+    const cfgText = `n=${A.n_samples} · model: ${kag.config.nli_model.split('/').pop()} · seed=${kag.config.seed}`;
+    document.getElementById('kaggle-sub').textContent = cfgText;
+
+    const sign = D.A_minus_B_f1 >= 0 ? '+' : '';
+    const verdict = D.A_minus_B_f1 > 0.005 ? 'wins' : (D.A_minus_B_f1 < -0.005 ? 'loses to' : 'ties');
+    document.getElementById('kaggle-headline').innerHTML =
+      `On ${A.n_samples} samples, routed <b>${verdict}</b> NLI-only. ` +
+      `A F1 = <b>${A.confusion.f1.toFixed(3)}</b> [${A.bootstrap_f1_95ci.lo_95.toFixed(3)}, ${A.bootstrap_f1_95ci.hi_95.toFixed(3)}] · ` +
+      `B F1 = <b>${B.confusion.f1.toFixed(3)}</b> [${B.bootstrap_f1_95ci.lo_95.toFixed(3)}, ${B.bootstrap_f1_95ci.hi_95.toFixed(3)}] · ` +
+      `Δ = <b>${sign}${D.A_minus_B_f1.toFixed(3)}</b>. ` +
+      `Latency speedup ${D.A_latency_speedup_x || 'n/a'}×.`;
+
+    // F1 with error bars
+    Plotly.newPlot('kaggle-f1', [{
+      type: 'bar', orientation: 'h',
+      x: [A.confusion.f1, B.confusion.f1],
+      y: ['A — Routed', 'B — NLI-only'],
+      marker: { color: [C.good, C.mute], line: { width: 0 } },
+      error_x: {
+        type: 'data', symmetric: false,
+        array: [A.bootstrap_f1_95ci.hi_95 - A.confusion.f1, B.bootstrap_f1_95ci.hi_95 - B.confusion.f1],
+        arrayminus: [A.confusion.f1 - A.bootstrap_f1_95ci.lo_95, B.confusion.f1 - B.bootstrap_f1_95ci.lo_95],
+        color: C.ink, thickness: 2, width: 8,
+      },
+      text: [A.confusion.f1.toFixed(3), B.confusion.f1.toFixed(3)],
+      textposition: 'outside',
+      textfont: { color: C.ink, size: 11 },
+    }], {
+      ...LAYOUT,
+      margin: { l: 110, r: 60, t: 20, b: 40 },
+      xaxis: { ...LAYOUT.xaxis, range: [0, Math.min(1, Math.max(A.bootstrap_f1_95ci.hi_95, B.bootstrap_f1_95ci.hi_95) * 1.1)], title: { text: 'F1 (± 95% bootstrap CI)', font: { color: C.mute, size: 11 } } },
+    }, CFG);
+
+    // Latency compare
+    Plotly.newPlot('kaggle-latency', [{
+      type: 'bar',
+      x: ['A — Routed', 'B — NLI-only'],
+      y: [A.latency.mean_sec, B.latency.mean_sec],
+      marker: { color: [C.good, C.mute], line: { width: 0 } },
+      text: [A.latency.mean_sec + ' s', B.latency.mean_sec + ' s'],
+      textposition: 'outside',
+      textfont: { color: C.ink, size: 11 },
+    }], {
+      ...LAYOUT,
+      margin: { l: 50, r: 20, t: 20, b: 40 },
+      yaxis: { ...LAYOUT.yaxis, title: { text: 'seconds / sample', font: { color: C.mute, size: 11 } } },
+    }, CFG);
+
+    // Per-task F1 for each variant
+    function perTaskChart(elId, variantData) {
+      const tasks = Object.keys(variantData.per_task);
+      Plotly.newPlot(elId, [{
+        type: 'bar',
+        x: tasks, y: tasks.map(t => variantData.per_task[t].f1),
+        marker: { color: C.brand, line: { width: 0 } },
+        text: tasks.map(t => variantData.per_task[t].f1.toFixed(2)),
+        textposition: 'outside',
+        textfont: { color: C.ink, size: 10 },
+      }], {
+        ...LAYOUT,
+        margin: { l: 40, r: 10, t: 20, b: 30 },
+        yaxis: { ...LAYOUT.yaxis, range: [0, 1.05] },
+      }, CFG);
+    }
+    perTaskChart('kaggle-per-task-a', A);
+    perTaskChart('kaggle-per-task-b', B);
+  }
 
   // ---------- HERO ----------
   if (run) {

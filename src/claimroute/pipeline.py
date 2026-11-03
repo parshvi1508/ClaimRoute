@@ -54,11 +54,19 @@ def build_default_router(
     use_multi_provider: bool = False,
     use_chunk_rank: bool = False,   # F1-safe default; flip only for speed ablation
     top_k_chunks: int = 3,
+    comparative_mode: str = "plain_nli",
+    comparative_llm_client=None,
+    comparative_llm_model: str = "llama-3.3-70b",
 ) -> VerificationRouter:
     nli = NLIVerifier(device=nli_device)
     numerical = NumericalVerifier()
     temporal = TemporalVerifier()
-    comparative = ComparativeVerifier(nli=nli)
+    comparative = ComparativeVerifier(
+        nli=nli,
+        mode=comparative_mode,
+        llm_client=comparative_llm_client,
+        llm_model=comparative_llm_model,
+    )
     fallback = LLMFallbackVerifier(
         model=fallback_model, base_url=fallback_base_url, use_multi_provider=use_multi_provider,
         use_chunk_rank=use_chunk_rank, top_k_chunks=top_k_chunks,

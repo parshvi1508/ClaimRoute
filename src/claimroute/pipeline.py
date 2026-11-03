@@ -174,6 +174,11 @@ class ClaimRoutePipeline:
             rd.verifier_chosen = vr.verifier_used
             rd.fallback_triggered = (vr.verifier_used == "llm_fallback"
                                      and tc.claim_type != ClaimType.OTHER)
+            # Layer 4: record verifier-specific sub-mode so ablations are
+            # reconstructable from routing_audit.csv alone.
+            verifier_instance = self._router._verifiers.get(tc.claim_type)
+            if verifier_instance is not None and hasattr(verifier_instance, "mode"):
+                rd.verifier_mode = str(verifier_instance.mode)
 
         claim_judgements = []
         for tc, vr, rd in zip(typed_claims, results, routing_decisions):

@@ -95,6 +95,12 @@ def _load_openai_base_url() -> str | None:
     load_dotenv(override=False)
     raw = os.getenv("GROQ_BASE_URL") or os.getenv("MISTRAL_BASE_URL") or os.getenv("OPENAI_BASE_URL")
     if not raw:
+        # Fall back to Groq's default if a GROQ_API_KEY is present but no
+        # base URL was set. Prevents AsyncOpenAI from silently targeting
+        # api.openai.com with a groq key (which 401s) and keeps single-
+        # provider setups working without explicit env config.
+        if os.getenv("GROQ_API_KEY") or any(os.getenv(f"GROQ_API_KEY_{i}") for i in range(1, 10)):
+            return "https://api.groq.com/openai/v1"
         return None
     url = raw.strip()
     return url or None
@@ -918,7 +924,12 @@ _PROVIDER_MODEL_MAP: dict[str, dict[str, str]] = {
 }
 
 
-def _detect_provider(base_url: str) -> str:
+def _detect_provider(base_url: str | None) -> str:
+    # base_url can be None when no *_BASE_URL env is set; default to groq
+    # since every supported provider in this codebase speaks OpenAI JSON mode
+    # and groq is the free-tier default we ship with.
+    if not base_url:
+        return "groq"
     url = base_url.lower()
     if "groq" in url:
         return "groq"

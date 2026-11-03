@@ -115,7 +115,7 @@ def _format_context_question(task_type: TaskType, user_prompt: str) -> tuple[str
 
 def _ensure_ragtruth_pp_dir(data_dir: str | Path | None) -> Path:
     if data_dir is None:
-        data_dir = Path("ragtruth-plus-plus")
+        data_dir = Path("data/ragtruth-plus-plus")
     data_dir = Path(data_dir)
 
     messages_path = data_dir / "messages.csv"

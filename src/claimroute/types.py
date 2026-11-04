@@ -77,6 +77,7 @@ class RoutingDecision:
     fallback_triggered: bool               # True if we hit LLM fallback path
     dual_verified: bool = False            # Layer 2 hook: ran specialist + NLI both
     reason: str = ""                       # one-line human-readable explanation
+    verifier_mode: str | None = None       # verifier-specific sub-mode (e.g. comparative: plain_nli|regex_negation|llm_negation)
 
 
 @dataclass

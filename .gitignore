@@ -25,7 +25,6 @@ venv
 .uv_cache/
 .precommit_cache/
 .virtualenv_data/
-
 # Pipeline outputs (regenerable, keep repo small)
 outputs/
 web/data/profile.json

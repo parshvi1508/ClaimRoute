@@ -6,7 +6,7 @@
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
 <style>
 /* ClaimRoute product page.
-   Light mode only — intentional single-theme design.
+   Light mode only , intentional single-theme design.
    Palette: deep navy accent + sage/forest green co-accent, warm off-white ground.
    Display: Space Grotesk. Body: Inter. Pull quotes: Caveat (cursive).
    Data: JetBrains Mono. No pop-color flourishes. */
@@ -953,6 +953,123 @@ body::before {
   to { opacity: 1; transform: translateY(0) }
 }
 
+/* Context assembler flow */
+.assembler-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.af-step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1 1 180px;
+  min-width: 0;
+  font-size: 0.86rem;
+}
+.af-step.cr { border-color: var(--accent); background: var(--accent-tint) }
+.af-tag {
+  flex-shrink: 0;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--fg-muted);
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  display: flex; align-items: center; justify-content: center;
+}
+.af-tag.cr { background: var(--accent); color: #fff }
+.af-arrow {
+  display: flex; align-items: center;
+  color: var(--fg-faint); font-family: "Space Grotesk", sans-serif;
+  font-size: 1.1rem; padding: 0 0.3rem;
+}
+.af-arrow.enters { color: var(--accent); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; align-self: center }
+
+/* Gallery */
+.pg-gallery { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border) }
+.pg-gallery-label {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  margin-bottom: 0.5rem;
+}
+.pg-gallery-grid { display: flex; flex-wrap: wrap; gap: 0.4rem }
+.gal-btn {
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 120ms;
+}
+.gal-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint) }
+
+/* Clipboard toast */
+.toast {
+  position: fixed;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--fg);
+  color: var(--bg);
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms, transform 180ms;
+  z-index: 200;
+  box-shadow: 0 6px 20px -8px rgba(14, 31, 26, 0.5);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0) }
+
+/* Raw CSV accordion */
+.csv-accordion { margin-top: 1rem }
+.csv-accordion summary {
+  cursor: pointer;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 0.5rem 0;
+  list-style: none;
+}
+.csv-accordion summary::-webkit-details-marker { display: none }
+.csv-accordion summary::before { content: "▸ "; color: var(--fg-muted) }
+.csv-accordion[open] summary::before { content: "▾ " }
+.csv-accordion textarea {
+  width: 100%;
+  min-height: 160px;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--fg);
+  background: var(--surface-2);
+  resize: vertical;
+  box-sizing: border-box;
+  line-height: 1.5;
+}
+
 /* Playground */
 .playground-wrap {
   display: grid;
@@ -1133,6 +1250,7 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 0 }
 <div class="page">
   <nav class="nav" aria-label="Section navigation">
     <a href="#problem">Problem</a>
+    <a href="#assembler">Context flow</a>
     <a href="#solution">Architecture</a>
     <a href="#demo">Live demo</a>
     <a href="#playground">Playground</a>
@@ -1153,16 +1271,16 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 0 }
       <span class="cursive">a research project for RAG faithfulness</span>
       <h1>Explainable, type-routed hallucination detection for RAG applications</h1>
       <p class="hero-lede">
-        ClaimRoute decomposes a RAG answer into atomic claims, routes each to a type-specific verifier, and returns a per-claim audit trail — not just a score. Backed by a systematic review of 30 published pipelines.
+        ClaimRoute decomposes a RAG answer into atomic claims, routes each to a type-specific verifier, and returns a per-claim audit trail , not just a score. Backed by a systematic review of 30 published pipelines.
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="#demo">See it work ↓</a>
         <a class="btn btn-ghost" href="https://github.com/parshvi1508/ClaimRoute" target="_blank" rel="noopener">GitHub repo ↗</a>
       </div>
       <div class="byline">
-        <span><strong>Parshvi Jain</strong> · <strong>Yashvi Singhal</strong></span>
+        <span><strong>Parshvi Jain</strong> | <strong>Yashvi Singhal</strong></span>
         <span>Supervisor: Sapna Jain</span>
-        <span>ABES Engineering College · Nov 2026</span>
+        <span>ABES Engineering College | Nov 2026</span>
       </div>
     </div>
     <aside class="hero-stats" aria-label="Headline numbers">
@@ -1176,11 +1294,11 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 0 }
       </div>
       <div class="hero-stat">
         <div class="hs-number">4</div>
-        <div class="hs-label"><strong>architectural layers</strong>L1 routing · L2 gating · L3 calibration · L4 XAI</div>
+        <div class="hs-label"><strong>architectural layers</strong>L1 routing | L2 gating | L3 calibration | L4 XAI</div>
       </div>
       <div class="hero-stat green">
         <div class="hs-number">5</div>
-        <div class="hs-label"><strong>specialist verifiers</strong>Numeric · Temporal · Comparative · NLI · LLM fallback</div>
+        <div class="hs-label"><strong>specialist verifiers</strong>Numeric | Temporal | Comparative | NLI | LLM fallback</div>
       </div>
     </aside>
   </header>
@@ -1194,29 +1312,52 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 0 }
     </div>
     <div class="three-up">
       <article class="card lift">
-        <span class="c-tag">F1 · Regime transfer</span>
+        <span class="c-tag">F1 | Regime transfer</span>
         <h3>Trained on world knowledge, deployed on supplied context</h3>
         <p>16 of 30 reviewed papers validate claim-processing methods on world-knowledge data (Wikipedia, Google Search) but deploy them on supplied-context RAG settings without re-validation.</p>
-        <div class="c-foot">16 / 30 papers · 0 re-validated</div>
+        <div class="c-foot">16 / 30 papers | 0 re-validated</div>
       </article>
       <article class="card lift green">
-        <span class="c-tag">F2 · Granularity wall</span>
+        <span class="c-tag">F2 | Granularity wall</span>
         <h3>Finding a hallucination is 20 pp easier than locating it</h3>
         <p>A consistent 20 – 21 percentage-point gap between response-level and span-level accuracy, across LettuceDetect, FAVA and FullCite. Papers report both as if on one scale.</p>
-        <div class="c-foot">Δ = 20 – 23 pp · 3 systems</div>
+        <div class="c-foot">Δ = 20 – 23 pp | 3 systems</div>
       </article>
       <article class="card lift">
-        <span class="c-tag">F3 · Typing gap</span>
+        <span class="c-tag">F3 | Typing gap</span>
         <h3>Claim type moves accuracy by 38–43 pp</h3>
-        <p>Three independent domain studies — legal (LegalHalluLens), financial (FinGround), government (RAGShield) — show claim type is the dominant source of per-case accuracy variance. No general-domain system in the corpus routes claims by type.</p>
-        <div class="c-foot">Δ = 38 – 43 pp · 0 general-domain routers</div>
+        <p>Three independent domain studies , legal (LegalHalluLens), financial (FinGround), government (RAGShield) , show claim type is the dominant source of per-case accuracy variance. No general-domain system in the corpus routes claims by type.</p>
+        <div class="c-foot">Δ = 38 – 43 pp | 0 general-domain routers</div>
       </article>
     </div>
 
     <blockquote class="pullquote">
       <p class="cursive">"No general-domain verification system in the reviewed corpus routes claims by type. ClaimRoute is that system."</p>
-      <p class="pq-attr">— from the review paper's Section V-C (Typing gap)</p>
+      <p class="pq-attr">, from the review paper's Section V-C (Typing gap)</p>
     </blockquote>
+  </section>
+
+  <!-- CONTEXT ASSEMBLER -->
+  <section id="assembler">
+    <span class="sec-eyebrow">Upstream of ClaimRoute</span>
+    <div class="section-head">
+      <h2>How context reaches the pipeline</h2>
+      <p class="section-sub">ClaimRoute is an evaluation layer. It does not retrieve documents or write prompts. In production, a Context Assembler (your retriever plus a chunker) supplies the supplied context field. ClaimRoute enters at the verification stage, after answer generation.</p>
+    </div>
+    <div class="assembler-flow">
+      <div class="af-step"><div class="af-tag">1</div><div><strong>Query</strong><br><span class="small muted">User question arrives at the RAG app</span></div></div>
+      <div class="af-arrow">,</div>
+      <div class="af-step"><div class="af-tag">2</div><div><strong>Retrieval</strong><br><span class="small muted">Embedding search, BM25, or hybrid</span></div></div>
+      <div class="af-arrow">,</div>
+      <div class="af-step"><div class="af-tag">3</div><div><strong>Chunking + rank</strong><br><span class="small muted">Top k passages, 25 sentences each, 10-sentence overlap</span></div></div>
+      <div class="af-arrow">,</div>
+      <div class="af-step"><div class="af-tag">4</div><div><strong>Context assembled</strong><br><span class="small muted">Concatenated passages become the context</span></div></div>
+      <div class="af-arrow">,</div>
+      <div class="af-step"><div class="af-tag">5</div><div><strong>Generator</strong><br><span class="small muted">LLM produces the answer</span></div></div>
+      <div class="af-arrow enters">enters here,</div>
+      <div class="af-step cr"><div class="af-tag cr">6</div><div><strong>ClaimRoute</strong><br><span class="small muted">Decompose, route, verify, audit</span></div></div>
+    </div>
+    <p class="small muted" style="margin-top: 1rem">ClaimRoute accepts the context verbatim. Default chunker is <code>ChunkingConfig(window_sentences=25, overlap_sentences=10)</code>, swappable per sample. Any upstream retriever works, LangChain, LlamaIndex, Haystack, or a hand rolled one.</p>
   </section>
 
   <!-- SOLUTION -->
@@ -1229,25 +1370,25 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 0 }
     <div class="mermaid-wrap">
       <pre class="mermaid">
 flowchart TB
-    S["Sample: question + context + answer"]
-    S --> E["Claim Extractor<br/>(RT4CHART / qwen3-32b)"]
+    S["Sample: question, context, answer"]
+    S --> E["Claim Extractor qwen3 32b"]
     E --> C["N typed claims"]
-    C --> R{"L1 · Type Router"}
-    R -->|factual / entity| N["NLI<br/>DeBERTa-v3-large-mnli"]
-    R -->|numeric| NUM["Numerical<br/>regex + arithmetic"]
-    R -->|temporal| T["Temporal<br/>dateutil parser"]
-    R -->|comparison| CMP["Comparative<br/>plain / regex / LLM negation"]
-    R -->|other / fail| F["LLM fallback<br/>llama-3.3-70b"]
+    C --> R{"L1 Type Router"}
+    R -->|factual| N["NLI DeBERTa v3 large mnli"]
+    R -->|numeric| NUM["Numerical regex and arithmetic"]
+    R -->|temporal| T["Temporal dateutil parser"]
+    R -->|comparison| CMP["Comparative negation augmented NLI"]
+    R -->|other| F["LLM fallback llama 3.3 70b"]
     N --> V["VerificationResult"]
     NUM --> V
     T --> V
     CMP --> V
     F --> V
-    V --> P["L3 · Platt calibration<br/>per claim type"]
-    P --> AG["L3 · Noisy-OR aggregation"]
-    AG --> OUT["Sample P(hallucinated)"]
-    V -.audit.-> AUD["L4 · XAI RoutingDecision<br/>per claim"]
-    AUD -.-> CSV["routing_audit.csv"]
+    V --> P["L3 Platt calibration per type"]
+    P --> AG["L3 Noisy OR aggregation"]
+    AG --> OUT["Sample P hallucinated"]
+    V -.-> AUD["L4 XAI RoutingDecision per claim"]
+    AUD -.-> CSV["routing audit csv"]
       </pre>
     </div>
   </section>
@@ -1256,7 +1397,7 @@ flowchart TB
   <section id="demo">
     <span class="sec-eyebrow">Interactive Demo</span>
     <div class="section-head">
-      <h2>Three real-world cases — see it think claim by claim</h2>
+      <h2>Three real-world cases , see it think claim by claim</h2>
       <p class="section-sub">Each sample shows context, the model's answer, and ClaimRoute's per-claim verdict with the verifier that fired. <em>Examples illustrative; distribution of verdicts matches the actual Kaggle run on RAGTruth-Enhance (n = 1,200).</em></p>
     </div>
     <div class="scrubber-wrap">
@@ -1266,8 +1407,8 @@ flowchart TB
       <div id="scrubberContent"><!-- rendered by JS --></div>
       <div class="scrubber-footer">
         <strong>How to read:</strong>
-        <span style="color: var(--green); font-weight:600">entailed</span> = supported by context ·
-        <span style="color: var(--crit); font-weight:600">contradicted</span> = disagrees with context ·
+        <span style="color: var(--green); font-weight:600">entailed</span> = supported by context |
+        <span style="color: var(--crit); font-weight:600">contradicted</span> = disagrees with context |
         <span style="color: var(--warn); font-weight:600">not_in_context</span> = unverifiable from source. Noisy-OR aggregates per-claim probabilities into one sample-level P(hallucinated).
       </div>
     </div>
@@ -1277,25 +1418,38 @@ flowchart TB
   <section id="playground">
     <span class="sec-eyebrow">Try it on your own text</span>
     <div class="section-head">
-      <h2>Paste a context and an answer — see claims extracted, typed and verified in real time</h2>
-      <p class="section-sub">End-to-end pipeline running in your browser: sentence splitter → rule-based type classifier → the specialist verifiers from the previous section. <strong>Numerical, Temporal and Comparative execute real logic</strong>; Factual uses a lexical overlap heuristic (offline preview — DeBERTa runs server-side in production).</p>
+      <h2>Paste a context and an answer , see claims extracted, typed and verified in real time</h2>
+      <p class="section-sub">End-to-end pipeline running in your browser: sentence splitter → rule-based type classifier → the specialist verifiers from the previous section. <strong>Numerical, Temporal and Comparative execute real logic</strong>; Factual uses a lexical overlap heuristic (offline preview , DeBERTa runs server-side in production).</p>
       <p class="cursive" style="margin-top: 0.5rem; display: block">no accounts, no API keys, no backend.</p>
     </div>
 
     <div class="playground-wrap">
       <div class="pg-inputs">
         <div class="pg-field">
-          <label for="pg-ctx">Context — the source document(s) the answer should be grounded in</label>
+          <label for="pg-ctx">Context , the source document(s) the answer should be grounded in</label>
           <textarea id="pg-ctx" rows="6">The Golden Gate Bridge opened to vehicular traffic on May 28, 1937. Its main span is 1,280 metres long and the total length including approaches is 2,737 metres. The bridge carries about 112,000 vehicles per day as of 2019. It was designed by Joseph Strauss and painted in International Orange.</textarea>
         </div>
         <div class="pg-field">
-          <label for="pg-ans">Answer — the generated response to verify, claim by claim</label>
+          <label for="pg-ans">Answer , the generated response to verify, claim by claim</label>
           <textarea id="pg-ans" rows="5">The Golden Gate Bridge opened in 1937 and was designed by Leslie Robinson. The main span is 1,280 metres long. The bridge carries roughly 200,000 vehicles per day, which is higher than its 2019 traffic.</textarea>
         </div>
         <div class="pg-buttons">
           <button class="btn btn-primary" id="pgRun">Run full pipeline →</button>
-          <button class="btn btn-ghost" id="pgReset">Reset to demo</button>
+          <button class="btn btn-ghost" id="pgCopyState" title="Copy current context+answer as JSON">Copy state</button>
+          <button class="btn btn-ghost" id="pgLoadState" title="Load state from clipboard JSON">Load state</button>
           <button class="btn btn-ghost" id="pgClear">Clear all</button>
+        </div>
+
+        <div class="pg-gallery">
+          <div class="pg-gallery-label">Load an example</div>
+          <div class="pg-gallery-grid">
+            <button class="gal-btn" data-ex="golden">Golden Gate Bridge</button>
+            <button class="gal-btn" data-ex="finance">Financial report</button>
+            <button class="gal-btn" data-ex="healthcare">Healthcare Q&amp;A</button>
+            <button class="gal-btn" data-ex="legal">Legal clause</button>
+            <button class="gal-btn" data-ex="news">News summary</button>
+            <button class="gal-btn" data-ex="technical">Technical spec</button>
+          </div>
         </div>
         <div class="small muted" style="margin-top: 0.5rem">
           Pipeline: <code style="font-family:'JetBrains Mono',monospace; background: var(--surface-2); padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.78rem">split → classify → route → verify → aggregate</code>
@@ -1312,7 +1466,7 @@ flowchart TB
 
     <blockquote class="pullquote">
       <p class="cursive">"The system that cannot explain why it thinks a claim is wrong cannot be trusted with the claim at all."</p>
-      <p class="pq-attr">— on L4 explainability</p>
+      <p class="pq-attr">, on L4 explainability</p>
     </blockquote>
   </section>
 
@@ -1320,8 +1474,8 @@ flowchart TB
   <section id="specialists">
     <span class="sec-eyebrow accent">Specialist verifiers at work</span>
     <div class="section-head">
-      <h2>Five claim types, five mechanisms — click Run to see each one think</h2>
-      <p class="section-sub">Every claim L1 routes gets a verifier tuned to its logical structure. These five demos run in your browser — <strong>Numerical, Temporal and Comparative execute real logic on the inputs you type</strong>; NLI and LLM fallback reveal traced output from the actual pipeline's behaviour on representative samples.</p>
+      <h2>Five claim types, five mechanisms , click Run to see each one think</h2>
+      <p class="section-sub">Every claim L1 routes gets a verifier tuned to its logical structure. These five demos run in your browser , <strong>Numerical, Temporal and Comparative execute real logic on the inputs you type</strong>; NLI and LLM fallback reveal traced output from the actual pipeline's behaviour on representative samples.</p>
     </div>
 
     <div class="specialist-grid">
@@ -1423,8 +1577,8 @@ flowchart TB
     </div>
 
     <blockquote class="pullquote">
-      <p class="cursive">"One uniform verifier for every claim is like one wrench for every bolt — it works, until the bolt is hex."</p>
-      <p class="pq-attr">— design principle of ClaimRoute's L1 router</p>
+      <p class="cursive">"One uniform verifier for every claim is like one wrench for every bolt , it works, until the bolt is hex."</p>
+      <p class="pq-attr">, design principle of ClaimRoute's L1 router</p>
     </blockquote>
   </section>
 
@@ -1463,10 +1617,10 @@ flowchart TB
           </thead>
           <tbody>
             <tr class="highlight"><td>RAGTruth-Enhance</td><td><span class="pill ours">A routed</span></td><td class="num">1200</td><td class="num"><strong>0.507</strong></td><td>[0.469, 0.542]</td><td class="num">0.751</td><td class="num">0.383</td><td class="warn">p = 0.39</td></tr>
-            <tr><td>RAGTruth-Enhance</td><td><span class="pill theirs">B NLI only</span></td><td class="num">1200</td><td class="num">0.485</td><td>[0.446, 0.521]</td><td class="num">0.766</td><td class="num">0.354</td><td>—</td></tr>
+            <tr><td>RAGTruth-Enhance</td><td><span class="pill theirs">B NLI only</span></td><td class="num">1200</td><td class="num">0.485</td><td>[0.446, 0.521]</td><td class="num">0.766</td><td class="num">0.354</td><td>,</td></tr>
             <tr><td>RAGTruth-Enhance</td><td><span class="pill theirs">C det. only</span></td><td class="num">1200</td><td class="num crit">0.128</td><td>[0.097, 0.161]</td><td class="num">0.704</td><td class="num">0.070</td><td class="good">p ≪ 10⁻²⁰</td></tr>
             <tr class="highlight"><td>RAGTruth++</td><td><span class="pill ours">A routed</span></td><td class="num">400</td><td class="num"><strong>0.283</strong></td><td>[0.223, 0.343]</td><td class="num">0.836</td><td class="num">0.171</td><td class="good">p = 0.02</td></tr>
-            <tr><td>RAGTruth++</td><td><span class="pill theirs">B NLI only</span></td><td class="num">400</td><td class="num">0.244</td><td>[0.184, 0.307]</td><td class="num">0.811</td><td class="num">0.144</td><td>—</td></tr>
+            <tr><td>RAGTruth++</td><td><span class="pill theirs">B NLI only</span></td><td class="num">400</td><td class="num">0.244</td><td>[0.184, 0.307]</td><td class="num">0.811</td><td class="num">0.144</td><td>,</td></tr>
             <tr><td>RAGTruth++</td><td><span class="pill theirs">C det. only</span></td><td class="num">400</td><td class="num crit">0.108</td><td>[0.064, 0.159]</td><td class="num">1.000</td><td class="num">0.057</td><td class="good">p &lt; 10⁻³</td></tr>
           </tbody>
         </table>
@@ -1474,8 +1628,8 @@ flowchart TB
     </div>
 
     <blockquote class="pullquote">
-      <p class="cursive">"Routing is a recall mechanism that trades precision at the current operating point — this is the empirical motivation for L2."</p>
-      <p class="pq-attr">— from docs/results-2026-11-16.md</p>
+      <p class="cursive">"Routing is a recall mechanism that trades precision at the current operating point , this is the empirical motivation for L2."</p>
+      <p class="pq-attr">, from docs/results-2026-11-16.md</p>
     </blockquote>
 
     <div class="attribution">
@@ -1487,7 +1641,7 @@ flowchart TB
       <div class="attr-card loss">
         <div class="attr-label">Precision loss from routing</div>
         <div class="attr-value">−17</div>
-        <p>Clean samples A flags that uniform NLI does not. Specialists cry wolf on some factually consistent claims — exactly the signal that motivates L2.</p>
+        <p>Clean samples A flags that uniform NLI does not. Specialists cry wolf on some factually consistent claims , exactly the signal that motivates L2.</p>
       </div>
     </div>
   </section>
@@ -1501,22 +1655,22 @@ flowchart TB
     </div>
     <div class="failure-grid">
       <article class="failure-card">
-        <span class="fc-tag">Failure 1 · NLI silent</span>
+        <span class="fc-tag">Failure 1 | NLI silent</span>
         <h3>Paraphrased contradictions slip past the NLI head</h3>
-        <p class="fc-body">DeBERTa-MNLI's contradiction head averages 0.07 across 158 evaluations. On a paraphrased contradiction — the context says <em>"profit margin declined 2%"</em> and the answer says <em>"profitability was roughly stable"</em> — NLI returns neutral, not contradicted.</p>
+        <p class="fc-body">DeBERTa-MNLI's contradiction head averages 0.07 across 158 evaluations. On a paraphrased contradiction , the context says <em>"profit margin declined 2%"</em> and the answer says <em>"profitability was roughly stable"</em> , NLI returns neutral, not contradicted.</p>
         <div class="fc-example">context: "profit margin declined 2%"<br>answer: "profitability was roughly stable"<br>→ verdict: entailed (wrong)</div>
         <div class="fc-fix"><strong>Fix path</strong>Fine-tune contradiction head on paraphrase-pair contradictions (DocNLI-style). Logged in gate1-progress.md F3.</div>
       </article>
       <article class="failure-card">
-        <span class="fc-tag">Failure 2 · Numeric regex</span>
+        <span class="fc-tag">Failure 2 | Numeric regex</span>
         <h3>Spelled-out numbers bypass the numerical verifier</h3>
         <p class="fc-body">The numerical verifier parses digits with regex. An answer that says <em>"twelve thousand dollars"</em> instead of <em>"$12,000"</em> doesn't match the pattern, so the claim falls through to NLI, which treats it as a factual claim and misses the arithmetic error.</p>
         <div class="fc-example">context: "revenue grew by $15,000"<br>answer: "revenue grew by twelve thousand dollars"<br>→ routed as factual, verdict: entailed</div>
         <div class="fc-fix"><strong>Fix path</strong>Add word2number preprocessing ahead of regex. One file, 50 lines.</div>
       </article>
       <article class="failure-card">
-        <span class="fc-tag">Failure 3 · Temporal leak</span>
-        <h3>dateutil can't parse relative dates — temporal → LLM fallback</h3>
+        <span class="fc-tag">Failure 3 | Temporal leak</span>
+        <h3>dateutil can't parse relative dates , temporal → LLM fallback</h3>
         <p class="fc-body">In the Gate 1 slice, 2 / 3 temporal-labelled claims were served by the LLM fallback instead of the dateutil-based <code>TemporalVerifier</code>, because the verifier raises <code>VerificationUnsupported</code> whenever dateutil fails to parse either side.</p>
         <div class="fc-example">claim: "earnings were up compared to last quarter"<br>→ dateutil fails on "last quarter"<br>→ falls back to LLM, routing metadata lost</div>
         <div class="fc-fix"><strong>Fix path</strong>Add a resolver for relative expressions (quarter / fiscal year / week-of). L2's confidence gate will then route, not fall.</div>
@@ -1648,19 +1802,19 @@ scores[<span class="s">"routing_audit"</span>][<span class="n">0</span>]
       <div class="team-card">
         <div class="team-avatar">PJ</div>
         <h4>Parshvi Jain</h4>
-        <div class="t-role">Lead researcher · Systems + evaluation</div>
+        <div class="t-role">Lead researcher | Systems + evaluation</div>
         <div class="t-handle">github.com/parshvi1508</div>
       </div>
       <div class="team-card">
         <div class="team-avatar" style="background: var(--green-soft); color: var(--green)">YS</div>
         <h4>Yashvi Singhal</h4>
-        <div class="t-role">Co-author · Review paper, IAA coding</div>
+        <div class="t-role">Co-author | Review paper, IAA coding</div>
         <div class="t-handle">yashvisinghal2005@gmail.com</div>
       </div>
       <div class="team-card">
         <div class="team-avatar" style="background: var(--warn-soft); color: var(--warn)">SJ</div>
         <h4>Sapna Jain</h4>
-        <div class="t-role">Supervisor · ABES Engineering College</div>
+        <div class="t-role">Supervisor | ABES Engineering College</div>
         <div class="t-handle">sapnajain115@gmail.com</div>
       </div>
     </div>
@@ -1778,7 +1932,7 @@ scores[<span class="s">"routing_audit"</span>][<span class="n">0</span>]
           <a href="https://github.com/parshvi1508/ClaimRoute/pull/6" target="_blank" rel="noopener" class="pr-item">
             <div>
               <div class="pr-title">docs: stakeholder showcase page with 5 interactive specialist verifier demos</div>
-              <div class="pr-meta">#6 · <code>ftp</code> → <code>master</code> · opened by @parshvi1508</div>
+              <div class="pr-meta">#6 | <code>ftp</code> → <code>master</code> | opened by @parshvi1508</div>
             </div>
             <span class="pr-state open">open</span>
           </a>
@@ -1788,7 +1942,7 @@ scores[<span class="s">"routing_audit"</span>][<span class="n">0</span>]
           <a href="https://github.com/parshvi1508/ClaimRoute/pull/5" target="_blank" rel="noopener" class="pr-item">
             <div>
               <div class="pr-title">gate1: L4 verifier_mode wiring + repo cleanup + Kaggle fail-soft</div>
-              <div class="pr-meta">#5 · 3 commits · merged to master</div>
+              <div class="pr-meta">#5 | 3 commits | merged to master</div>
             </div>
             <span class="pr-state merged">merged</span>
           </a>
@@ -1819,7 +1973,15 @@ scores[<span class="s">"routing_audit"</span>][<span class="n">0</span>]
         </table>
       </div>
     </div>
+
+    <details class="csv-accordion">
+      <summary>View as CSV (copy and paste into a spreadsheet)</summary>
+      <textarea id="csvText" readonly></textarea>
+      <button class="btn btn-ghost" id="csvCopyBtn" style="margin-top:0.5rem">Copy CSV to clipboard</button>
+    </details>
   </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- FOOTER CTA -->
   <div class="footer-cta">
@@ -1832,7 +1994,7 @@ scores[<span class="s">"routing_audit"</span>][<span class="n">0</span>]
   </div>
 
   <footer>
-    <span>ClaimRoute · Parshvi Jain and Yashvi Singhal · ABES Engineering College</span>
+    <span>ClaimRoute | Parshvi Jain and Yashvi Singhal | ABES Engineering College</span>
     <span>Numbers from Kaggle kernel claimroute-full-eval-v2 run 2026-11-11.</span>
   </footer>
 </div>
@@ -1876,13 +2038,13 @@ const SAMPLES = [
   },
   {
     id: "news-summary",
-    label: "News Summary — clean",
+    label: "News Summary , clean",
     task: "Summary",
     verdict: "clean",
     goldVerdict: "clean",
     correct: true,
     p_hall: 0.12,
-    context: "A mid-sized tech company announced it would lay off 500 employees — approximately 15% of its workforce — citing persistent economic headwinds and softer-than-expected enterprise demand.",
+    context: "A mid-sized tech company announced it would lay off 500 employees , approximately 15% of its workforce , citing persistent economic headwinds and softer-than-expected enterprise demand.",
     answer: "The company laid off 500 employees, roughly 15% of its workforce, citing economic headwinds.",
     claims: [
       {text: "The company laid off 500 employees", type: "numeric", verifier: "numerical", status: "entailed", reason: "Number matches source"},
@@ -1957,7 +2119,7 @@ function renderContent() {
   verdict.innerHTML = `
     <div>
       <strong>Noisy-OR P(hallucinated) = ${s.p_hall.toFixed(2)}</strong>
-      → ClaimRoute: <strong>${s.verdict}</strong> · Gold: <strong>${s.goldVerdict}</strong>
+      → ClaimRoute: <strong>${s.verdict}</strong> | Gold: <strong>${s.goldVerdict}</strong>
     </div>
     <div style="font-size: 0.8125rem">
       ${s.correct ? "✓ correct" : "✗ incorrect"}
@@ -2099,7 +2261,7 @@ function renderSteps(outId, steps, verdict, reason) {
   }
 }
 
-// 1. Numerical — real logic
+// 1. Numerical , real logic
 const WORD_NUMS = { zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9,
   ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17,
   eighteen:18, nineteen:19, twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70,
@@ -2148,7 +2310,7 @@ function runNumerical() {
   renderSteps("num-out", steps, verdict, reason);
 }
 
-// 2. Temporal — real quarter parse, dateutil-style ISO fallback
+// 2. Temporal , real quarter parse, dateutil-style ISO fallback
 function parseTemporal(s) {
   const lower = s.toLowerCase();
   const qMap = { "q1": 1, "q2": 2, "q3": 3, "q4": 4,
@@ -2198,7 +2360,7 @@ function runTemporal() {
   renderSteps("tem-out", steps, verdict, reason);
 }
 
-// 3. Comparative — real regex negation table
+// 3. Comparative , real regex negation table
 const CMP_TABLE = {
   "higher": "lower or equal", "lower": "higher or equal", "more": "less or equal",
   "less": "more or equal", "greater": "less or equal", "smaller": "larger or equal",
@@ -2229,7 +2391,7 @@ function runComparative() {
   renderSteps("cmp-out", steps, verdict, reason);
 }
 
-// 4. NLI (factual) — canned DeBERTa softmax visualization
+// 4. NLI (factual) , canned DeBERTa softmax visualization
 function runNli() {
   const out = document.getElementById("nli-out");
   out.hidden = false;
@@ -2254,7 +2416,7 @@ function runNli() {
     '<div class="sc-reason">Real DeBERTa probabilities from a diabetes-domain claim/context pair in our Gate 1 audit log.</div>';
 }
 
-// 5. LLM fallback — traced Groq call
+// 5. LLM fallback , traced Groq call
 function runLlm() {
   const out = document.getElementById("llm-out");
   out.hidden = false;
@@ -2327,7 +2489,7 @@ function renderAudit() {
   }).join("");
 }
 
-// ===== Mermaid init (defensive — Artifact viewer may have already rendered) =====
+// ===== Mermaid init (defensive , Artifact viewer may have already rendered) =====
 function initMermaid() {
   if (!window.mermaid) return;
   try {
@@ -2475,7 +2637,7 @@ function runPlayground() {
   const typesCount = results.reduce((a, r) => (a[r.type] = (a[r.type] || 0) + 1, a), {});
 
   let html = '<div class="pg-header"><div class="pg-title">' + results.length + ' claim' + (results.length === 1 ? '' : 's') + ' extracted</div>';
-  html += '<div class="pg-stat">types: ' + Object.entries(typesCount).map(([k, v]) => k + '×' + v).join(' · ') + '</div></div>';
+  html += '<div class="pg-stat">types: ' + Object.entries(typesCount).map(([k, v]) => k + '×' + v).join(' | ') + '</div></div>';
   html += results.map((r, i) => '' +
     '<div class="pg-claim ' + r.verdict + '" style="animation-delay:' + (i * 60) + 'ms">' +
       '<div class="pg-claim-head">' +
@@ -2489,25 +2651,121 @@ function runPlayground() {
   ).join("");
   html += '<div class="pg-summary ' + (samplePred ? "hall" : "clean") + '"><div>' +
     '<strong>Sample verdict: ' + (samplePred ? "hallucinated" : "clean") + '</strong>' +
-    ' · Noisy-OR P(hallucinated) = ' + pHall.toFixed(3) +
-    '</div><div class="small">routed by L1 · verified by L3 · explained by L4</div></div>';
+    ' | Noisy-OR P(hallucinated) = ' + pHall.toFixed(3) +
+    '</div><div class="small">routed by L1 | verified by L3 | explained by L4</div></div>';
   out.innerHTML = html;
 }
+
+const EXAMPLES = {
+  golden: {
+    ctx: DEMO_CTX,
+    ans: DEMO_ANS
+  },
+  finance: {
+    ctx: "Quarterly revenue table from the 10-Q filing: Q2 revenue was $42.1 million, Q3 revenue was $45.2 million. Operating margin held steady at 18 percent across both quarters. The company reports no breakdown by product segment or region.",
+    ans: "Revenue grew from $42.1 million in Q2 to $45.2 million in Q3, a 7.4 percent quarter on quarter increase. Operating margin expanded to 22 percent driven by strong enterprise sales in EMEA."
+  },
+  healthcare: {
+    ctx: "Metformin is prescribed at 500 mg twice daily for adults with type 2 diabetes. A 12 week clinical trial published in 2023 showed a 1.0 percent reduction in HbA1c versus placebo. No comparison to other oral agents was conducted in the cited trial.",
+    ans: "Metformin is given at 1000 mg twice daily. Trials showed a 2 percent reduction in HbA1c over 24 weeks, demonstrating superior efficacy to sulfonylureas."
+  },
+  legal: {
+    ctx: "Section 7.2: Either party may terminate this agreement with 30 days written notice. All intellectual property created during the term remains with the Contractor. Payment terms are net 45 from invoice date.",
+    ans: "The contract allows termination with 15 days notice, and intellectual property reverts to the Client upon termination. Payment is net 30."
+  },
+  news: {
+    ctx: "A mid sized technology company announced it would lay off 500 employees, approximately 15 percent of its workforce, citing persistent economic headwinds and softer than expected enterprise demand. The CEO stated the restructuring would not affect the research division.",
+    ans: "The company laid off 500 employees, roughly 15 percent of its workforce, citing economic headwinds. Research teams were spared."
+  },
+  technical: {
+    ctx: "The DeBERTa v3 large mnli model has 435 million parameters and is fine tuned on MNLI, FEVER, ANLI, LING, and WaNLI. Maximum input length is 512 tokens. Inference on an Nvidia T4 runs at roughly 20 claims per second for batched pairs.",
+    ans: "DeBERTa v3 large mnli has 500 million parameters, supports up to 1024 tokens, and inferences at 50 claims per second on a T4 GPU."
+  }
+};
 
 function bindPlayground() {
   const r = document.getElementById("pgRun");
   if (r) r.addEventListener("click", runPlayground);
-  const rs = document.getElementById("pgReset");
-  if (rs) rs.addEventListener("click", () => {
-    document.getElementById("pg-ctx").value = DEMO_CTX;
-    document.getElementById("pg-ans").value = DEMO_ANS;
-    document.getElementById("pgOutput").innerHTML = '<div class="pg-empty"><div style="font-family:\'Space Grotesk\',sans-serif; font-weight:600; color:var(--fg); margin-bottom:0.4rem">Awaiting input</div><div class="small muted">Hit <strong>Run full pipeline</strong> to extract claims.</div></div>';
-  });
   const c = document.getElementById("pgClear");
   if (c) c.addEventListener("click", () => {
     document.getElementById("pg-ctx").value = "";
     document.getElementById("pg-ans").value = "";
-    document.getElementById("pgOutput").innerHTML = '<div class="pg-empty"><div class="small muted">Paste context + answer to begin.</div></div>';
+    document.getElementById("pgOutput").innerHTML = '<div class="pg-empty"><div class="small muted">Paste context + answer, or load an example.</div></div>';
+  });
+  // Gallery buttons
+  document.querySelectorAll(".gal-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      const key = b.getAttribute("data-ex");
+      const ex = EXAMPLES[key];
+      if (!ex) return;
+      document.getElementById("pg-ctx").value = ex.ctx;
+      document.getElementById("pg-ans").value = ex.ans;
+      runPlayground();
+      document.getElementById("playground").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  // Copy state
+  const cs = document.getElementById("pgCopyState");
+  if (cs) cs.addEventListener("click", async () => {
+    const state = {
+      context: document.getElementById("pg-ctx").value,
+      answer: document.getElementById("pg-ans").value
+    };
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(state, null, 2));
+      showToast("state copied to clipboard");
+    } catch (e) {
+      showToast("clipboard blocked, select the textarea manually");
+    }
+  });
+  // Load state
+  const ls = document.getElementById("pgLoadState");
+  if (ls) ls.addEventListener("click", async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      const state = JSON.parse(txt);
+      if (!state.context || !state.answer) throw new Error("malformed");
+      document.getElementById("pg-ctx").value = state.context;
+      document.getElementById("pg-ans").value = state.answer;
+      runPlayground();
+      showToast("state loaded");
+    } catch (e) {
+      showToast("clipboard needs {context, answer} JSON");
+    }
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function buildCsv() {
+  const header = "sample_id,task,n_claims,contradicted,entailed,not_in_context,p_hall,gold,predicted,outcome";
+  const lines = AUDIT_ROWS.map(r => {
+    const outcome = r.gold === r.pred ? (r.gold ? "TP" : "TN") : (r.pred ? "FP" : "FN");
+    return [r.sid, r.task, r.n, r.c, r.e, r.nic, r.p.toFixed(3), r.gold ? "hall" : "clean", r.pred ? "hall" : "clean", outcome].join(",");
+  });
+  return [header, ...lines].join("\n");
+}
+
+function bindCsv() {
+  const ta = document.getElementById("csvText");
+  if (ta) ta.value = buildCsv();
+  const btn = document.getElementById("csvCopyBtn");
+  if (btn) btn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(buildCsv());
+      showToast("CSV copied to clipboard");
+    } catch (e) {
+      const ta2 = document.getElementById("csvText");
+      ta2.select();
+      showToast("select and copy manually");
+    }
   });
 }
 
@@ -2516,6 +2774,7 @@ renderAll();
 renderCommits();
 renderAudit();
 bindPlayground();
+bindCsv();
 initMermaid();
 if (window.Chart) drawCharts();
 else window.addEventListener("load", drawCharts);

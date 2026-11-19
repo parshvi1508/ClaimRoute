@@ -1,0 +1,1965 @@
+<title>ClaimRoute Showcase</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Caveat:wght@500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+/* ClaimRoute product page.
+   Light mode only — intentional single-theme design.
+   Palette: deep navy accent + sage/forest green co-accent, warm off-white ground.
+   Display: Space Grotesk. Body: Inter. Pull quotes: Caveat (cursive).
+   Data: JetBrains Mono. No pop-color flourishes. */
+:root {
+  --bg: #f7faf9;
+  --surface: #ffffff;
+  --surface-2: #eef4f2;
+  --surface-3: #e2ebe7;
+  --border: #d4ded9;
+  --border-strong: #b6c4bd;
+  --fg: #0e1f1a;
+  --fg-muted: #425951;
+  --fg-faint: #7a8a83;
+  --accent: #1e3a8a;
+  --accent-ink: #1e40af;
+  --accent-soft: #e4ecf8;
+  --accent-tint: #f1f5fb;
+  --green: #15803d;
+  --green-soft: #dcf0e2;
+  --green-tint: #eff7f1;
+  --warn: #a35a12;
+  --warn-soft: #fbead0;
+  --crit: #b23c3c;
+  --crit-soft: #f6dcdc;
+  --chart-navy: #1e3a8a;
+  --chart-navy-mid: #3b5aa6;
+  --chart-navy-pale: #94a9ce;
+  --chart-sage: #15803d;
+  --chart-sage-mid: #4ca06a;
+  --chart-sage-pale: #a8d1b6;
+  --chart-neutral: #b6c4bd;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+  padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+  -webkit-font-smoothing: antialiased;
+}
+img, svg { max-width: 100%; display: block }
+
+.page { max-width: 1160px; margin: 0 auto; padding-block: clamp(2rem, 5vw, 4rem) 6rem }
+
+/* Typography primitives */
+.eyebrow {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.cursive {
+  font-family: Caveat, "Comic Sans MS", cursive;
+  font-weight: 500;
+  color: var(--green);
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+h1 {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(2.1rem, 5.5vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  margin: 0 0 1.25rem;
+  text-wrap: balance;
+  color: var(--fg);
+}
+h2 {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(1.6rem, 3.5vw, 2.15rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0 0 0.5rem;
+  text-wrap: balance;
+}
+h3 {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+  color: var(--fg);
+}
+.section-sub { color: var(--fg-muted); font-size: 0.975rem; max-width: 70ch }
+section { margin-block: clamp(3.5rem, 7vw, 5.5rem); min-width: 0 }
+.section-head { margin-bottom: 2rem }
+
+/* Hero */
+.hero {
+  padding-block: clamp(2rem, 7vw, 5rem) 2.5rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+@media (min-width: 900px) {
+  .hero { grid-template-columns: 1.3fr 1fr; align-items: center }
+}
+.hero-left .cursive { margin-bottom: 1rem; display: block }
+.hero-lede {
+  font-size: clamp(1.05rem, 2vw, 1.2rem);
+  color: var(--fg-muted);
+  max-width: 58ch;
+  line-height: 1.55;
+  margin: 0 0 1.75rem;
+}
+.cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.75rem }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.7rem 1.1rem;
+  border-radius: 8px;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: transform 120ms, box-shadow 120ms, background 120ms;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.btn-primary { background: var(--accent); color: #fff }
+.btn-primary:hover { background: var(--accent-ink); transform: translateY(-1px); box-shadow: 0 4px 14px -6px rgba(30, 58, 138, 0.55) }
+.btn-ghost { background: var(--surface); color: var(--fg); border-color: var(--border-strong) }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px) }
+.byline {
+  font-size: 0.875rem;
+  color: var(--fg-faint);
+  display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem;
+}
+.byline strong { color: var(--fg); font-weight: 500 }
+
+/* Hero stat panel */
+.hero-stats {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.5rem;
+  display: grid;
+  gap: 1rem;
+  box-shadow: 0 1px 2px rgba(14, 31, 26, 0.04);
+}
+.hero-stat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.875rem;
+  align-items: center;
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.hero-stat .hs-number {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: 1.75rem;
+  color: var(--accent);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  min-width: 68px;
+  text-align: center;
+}
+.hero-stat.green .hs-number { color: var(--green) }
+.hero-stat .hs-label { font-size: 0.8125rem; color: var(--fg-muted) }
+.hero-stat .hs-label strong { color: var(--fg); font-weight: 500; display: block; font-size: 0.925rem; margin-bottom: 2px }
+
+/* Numbers strip */
+.strip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0;
+}
+.strip-item {
+  padding: 0.5rem 1.25rem;
+  border-right: 1px solid var(--border);
+}
+.strip-item:last-child { border-right: none }
+@media (max-width: 720px) { .strip-item { border-right: none; border-bottom: 1px solid var(--border); padding-block: 1rem } .strip-item:last-child { border-bottom: none } }
+.strip-item .s-value {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: 1.75rem;
+  color: var(--fg);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.25rem;
+}
+.strip-item .s-value.accent { color: var(--accent) }
+.strip-item .s-value.green { color: var(--green) }
+.strip-item .s-label { font-size: 0.75rem; color: var(--fg-faint); letter-spacing: 0.08em; text-transform: uppercase }
+
+/* Section eyebrow */
+.sec-eyebrow {
+  display: inline-block;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--green);
+  background: var(--green-tint);
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  margin-bottom: 1rem;
+}
+.sec-eyebrow.accent { color: var(--accent); background: var(--accent-tint) }
+
+/* Three-up cards */
+.three-up {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+@media (min-width: 720px) { .three-up { grid-template-columns: repeat(3, 1fr) } }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  min-width: 0;
+  transition: border-color 150ms, transform 150ms;
+}
+.card.lift:hover { border-color: var(--accent); transform: translateY(-2px) }
+.card .c-tag {
+  display: inline-block;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.65rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 999px;
+  margin-bottom: 0.875rem;
+}
+.card.green .c-tag { background: var(--green-soft); color: var(--green) }
+.card.warn .c-tag { background: var(--warn-soft); color: var(--warn) }
+.card.crit .c-tag { background: var(--crit-soft); color: var(--crit) }
+.card p { font-size: 0.9rem; color: var(--fg-muted); margin: 0 }
+.card .c-foot {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--border);
+  font-size: 0.8125rem;
+  color: var(--fg);
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mermaid */
+.mermaid-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.75rem;
+  overflow-x: auto;
+}
+.mermaid-wrap pre.mermaid {
+  background: transparent;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* Two col */
+.two-col { display: grid; grid-template-columns: 1fr; gap: 1.25rem }
+@media (min-width: 900px) { .two-col { grid-template-columns: 1fr 1fr } }
+
+/* Charts */
+.chart-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  min-width: 0;
+}
+.chart-wrap h3 { margin-bottom: 1.25rem }
+.chart-box { position: relative; height: 300px }
+
+/* Data table */
+.data-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.table-scroll { overflow-x: auto; max-width: 100% }
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.data-table th, .data-table td {
+  padding: 0.875rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.data-table th {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  background: var(--surface-2);
+}
+.data-table tbody tr:last-child td { border-bottom: none }
+.data-table td.num { text-align: right; font-family: "JetBrains Mono", monospace }
+.data-table td.good { color: var(--green); font-weight: 500 }
+.data-table td.warn { color: var(--warn); font-weight: 500 }
+.data-table td.crit { color: var(--crit); font-weight: 500 }
+.data-table tr.highlight td { background: var(--accent-tint) }
+.data-table td .pill {
+  display: inline-block;
+  font-size: 0.7rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.pill.ours { background: var(--accent-soft); color: var(--accent) }
+.pill.theirs { background: var(--surface-3); color: var(--fg-muted) }
+
+/* Attribution */
+.attribution {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+@media (min-width: 720px) { .attribution { grid-template-columns: 1fr 1fr } }
+.attr-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  border-left: 3px solid transparent;
+}
+.attr-card.gain { border-left-color: var(--green) }
+.attr-card.loss { border-left-color: var(--crit) }
+.attr-card .attr-label {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  margin-bottom: 0.5rem;
+}
+.attr-card .attr-value {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.attr-card.gain .attr-value { color: var(--green) }
+.attr-card.loss .attr-value { color: var(--crit) }
+.attr-card p { font-size: 0.9rem; color: var(--fg-muted); margin-top: 0.5rem; margin-bottom: 0 }
+
+/* Pullquote */
+.pullquote {
+  background: var(--green-tint);
+  border-left: 3px solid var(--green);
+  border-radius: 0 10px 10px 0;
+  padding: 1.25rem 1.5rem;
+  margin-block: 2rem;
+}
+.pullquote .cursive { color: var(--fg); font-size: 1.5rem }
+.pullquote .pq-attr { font-size: 0.8rem; color: var(--fg-muted); margin-top: 0.5rem; letter-spacing: 0.04em }
+
+/* Hero case scrubber */
+.scrubber-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.5rem;
+}
+.scrubber-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1rem;
+}
+.scrubber-tab {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-muted);
+  padding: 0.5rem 0.875rem;
+  border-radius: 8px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: all 120ms;
+}
+.scrubber-tab:hover { border-color: var(--accent); color: var(--accent) }
+.scrubber-tab.active { background: var(--accent); color: #fff; border-color: var(--accent) }
+.scrubber-panel {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+@media (min-width: 900px) { .scrubber-panel { grid-template-columns: 1fr 1fr } }
+.sp-block {
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+.sp-block .sp-head {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  margin-bottom: 0.625rem;
+}
+.sp-block .sp-body {
+  font-size: 0.9rem;
+  color: var(--fg);
+  line-height: 1.6;
+}
+.claims-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.claim {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 0.875rem 1rem;
+  font-size: 0.875rem;
+  min-width: 0;
+}
+.claim.entailed { border-left-color: var(--green) }
+.claim.contradicted { border-left-color: var(--crit) }
+.claim.not_in_context { border-left-color: var(--warn) }
+.claim-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.7rem;
+  align-items: center;
+}
+.claim-type, .claim-verifier, .claim-verdict {
+  display: inline-block;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+}
+.claim-type { background: var(--accent-tint); color: var(--accent) }
+.claim-verifier { background: var(--surface-3); color: var(--fg-muted) }
+.claim-verdict.entailed { background: var(--green-soft); color: var(--green) }
+.claim-verdict.contradicted { background: var(--crit-soft); color: var(--crit) }
+.claim-verdict.not_in_context { background: var(--warn-soft); color: var(--warn) }
+.claim-text { color: var(--fg); line-height: 1.55 }
+.sample-verdict {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+.sample-verdict.correct { background: var(--green-tint); color: var(--green); border: 1px solid var(--green-soft) }
+.sample-verdict.incorrect { background: var(--crit-soft); color: var(--crit); border: 1px solid var(--crit-soft) }
+.sample-verdict strong { font-family: "Space Grotesk", sans-serif; font-weight: 700 }
+
+.scrubber-footer {
+  margin-top: 1rem;
+  padding: 0.875rem 1rem;
+  background: var(--accent-tint);
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  color: var(--fg-muted);
+  line-height: 1.5;
+}
+
+/* Failure gallery */
+.failure-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+@media (min-width: 720px) { .failure-grid { grid-template-columns: repeat(3, 1fr) } }
+.failure-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.failure-card .fc-tag {
+  display: inline-block;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.65rem;
+  background: var(--crit-soft);
+  color: var(--crit);
+  border-radius: 999px;
+  margin-bottom: 1rem;
+  align-self: flex-start;
+}
+.failure-card h3 { margin-bottom: 0.625rem; font-size: 1rem }
+.failure-card .fc-body { font-size: 0.875rem; color: var(--fg-muted); line-height: 1.55; margin-bottom: 1rem; flex-grow: 1 }
+.failure-card .fc-example {
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 0.75rem;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.75rem;
+  color: var(--fg);
+  line-height: 1.45;
+  margin-bottom: 0.75rem;
+}
+.failure-card .fc-fix {
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border);
+  font-size: 0.8125rem;
+  color: var(--green);
+}
+.failure-card .fc-fix strong { color: var(--fg); font-weight: 600; font-family: "Space Grotesk", sans-serif; letter-spacing: 0.02em; font-size: 0.7rem; text-transform: uppercase; display: block; margin-bottom: 0.3rem }
+
+/* Cost + perf */
+.perf-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+@media (min-width: 720px) { .perf-grid { grid-template-columns: repeat(4, 1fr) } }
+.perf-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  text-align: left;
+}
+.perf-stat .ps-label { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-faint); margin-bottom: 0.5rem }
+.perf-stat .ps-value {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.perf-stat .ps-unit { font-size: 0.95rem; color: var(--fg-muted); font-weight: 500 }
+.perf-stat .ps-note { font-size: 0.8rem; color: var(--fg-muted); margin-top: 0.4rem }
+
+/* Deploy card */
+.deploy-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+@media (min-width: 900px) { .deploy-split { grid-template-columns: 1fr 1fr } }
+.code-block {
+  background: #0e1f1a;
+  color: #cde0d7;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  overflow-x: auto;
+  border: 1px solid #1c3028;
+}
+.code-block .k { color: #7bdcb5 }
+.code-block .s { color: #ffd38c }
+.code-block .c { color: #7a8e86 }
+.code-block .n { color: #93c5fd }
+
+/* Tech stack */
+.stack-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.stack-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.45rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.8125rem;
+  color: var(--fg);
+}
+.stack-badge .sb-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent);
+}
+.stack-badge.green .sb-dot { background: var(--green) }
+.stack-badge.warn .sb-dot { background: var(--warn) }
+
+/* Team */
+.team-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+@media (min-width: 720px) { .team-grid { grid-template-columns: repeat(3, 1fr) } }
+.team-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  text-align: left;
+}
+.team-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+.team-card h4 { font-family: "Space Grotesk", sans-serif; font-size: 1rem; font-weight: 600; margin: 0 0 0.125rem; color: var(--fg) }
+.team-card .t-role { font-size: 0.8125rem; color: var(--fg-muted); margin-bottom: 0.5rem }
+.team-card .t-handle { font-size: 0.78rem; color: var(--fg-faint); font-family: "JetBrains Mono", monospace }
+
+/* Roadmap timeline */
+.timeline {
+  position: relative;
+  padding-left: 1.75rem;
+  margin-top: 1.5rem;
+}
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 7px; top: 0; bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+.t-item {
+  position: relative;
+  padding-bottom: 1.5rem;
+}
+.t-item::before {
+  content: "";
+  position: absolute;
+  left: -1.75rem;
+  top: 0.4rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+  border: 2px solid var(--bg);
+}
+.t-item.done::before { background: var(--green) }
+.t-item.now::before { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft) }
+.t-item.todo::before { background: var(--surface-3) }
+.t-date {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  margin-bottom: 0.25rem;
+}
+.t-title { font-weight: 500; font-size: 0.95rem; color: var(--fg) }
+.t-desc { font-size: 0.825rem; color: var(--fg-muted); margin-top: 0.25rem }
+
+/* Trust / leakage callout */
+.leak {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--crit);
+  border-radius: 10px;
+  padding: 1.75rem 2rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+@media (min-width: 720px) { .leak { grid-template-columns: 1fr 240px } }
+.leak .leak-main .label {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--crit);
+  margin-bottom: 0.75rem;
+}
+.leak p { margin: 0.75rem 0; color: var(--fg-muted); font-size: 0.925rem }
+.leak-stat {
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+}
+.leak-stat .stat-big {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--crit);
+  line-height: 1;
+}
+.leak-stat .stat-unit { font-size: 1.25rem; color: var(--fg-muted) }
+.leak-stat .stat-sub { font-size: 0.8rem; color: var(--fg-muted); margin-top: 0.5rem }
+
+/* Footer CTA */
+.footer-cta {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-ink) 100%);
+  color: #fff;
+  border-radius: 16px;
+  padding: clamp(2rem, 5vw, 3rem);
+  text-align: center;
+  margin-top: 4rem;
+}
+.footer-cta h2 { color: #fff; margin-bottom: 1rem }
+.footer-cta p { color: rgba(255, 255, 255, 0.86); max-width: 50ch; margin: 0 auto 1.5rem }
+.footer-cta .cta-row { justify-content: center }
+.footer-cta .btn-primary { background: #fff; color: var(--accent) }
+.footer-cta .btn-primary:hover { background: #f1f5fb; color: var(--accent-ink) }
+.footer-cta .btn-ghost { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.45) }
+.footer-cta .btn-ghost:hover { border-color: #fff; color: #fff }
+
+footer {
+  margin-top: 2.5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.8125rem;
+  color: var(--fg-faint);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  justify-content: space-between;
+}
+
+/* Section nav */
+.nav {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px));
+  background: rgba(247, 250, 249, 0.92);
+  backdrop-filter: blur(8px);
+  z-index: 50;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav::-webkit-scrollbar { display: none }
+.nav a {
+  flex-shrink: 0;
+  text-decoration: none;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--fg-muted);
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  letter-spacing: 0.02em;
+}
+.nav a:hover { color: var(--accent); background: var(--accent-tint) }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 60;
+  background: var(--bg);
+}
+
+/* Specialist verifier demos */
+.specialist-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+@media (min-width: 900px) { .specialist-grid { grid-template-columns: 1fr 1fr } }
+.specialist-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem }
+.sc-type {
+  display: inline-block;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.65rem;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 4px;
+}
+.sc-type.green { background: var(--green) }
+.sc-mech {
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+  font-family: "JetBrains Mono", monospace;
+}
+.specialist-card h3 { margin-bottom: 0.4rem; font-size: 1.05rem }
+.sc-desc { font-size: 0.85rem; color: var(--fg-muted); margin: 0 0 1rem; line-height: 1.5 }
+.sc-inputs { display: flex; flex-direction: column; gap: 0.625rem; margin-bottom: 0.875rem }
+.sc-inputs label {
+  font-size: 0.7rem;
+  color: var(--fg-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 600;
+  display: block;
+}
+.sc-inputs textarea {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0.3rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: Inter, sans-serif;
+  font-size: 0.85rem;
+  color: var(--fg);
+  background: var(--surface-2);
+  resize: vertical;
+  box-sizing: border-box;
+  line-height: 1.5;
+}
+.sc-inputs textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent) }
+.sc-run { align-self: flex-start; margin-bottom: 0.5rem }
+.sc-output {
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  margin-top: 0.5rem;
+  border: 1px solid var(--border);
+}
+.sc-step {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 0.45rem;
+  animation: fadeInStep 300ms ease-out both;
+  align-items: flex-start;
+}
+.sc-step:last-of-type { margin-bottom: 0 }
+.sc-step-num {
+  flex-shrink: 0;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 2px;
+}
+.sc-step-text { color: var(--fg); font-family: Inter, sans-serif; min-width: 0; word-break: break-word }
+.sc-step-text code { font-family: "JetBrains Mono", monospace; background: var(--surface); padding: 0.1rem 0.35rem; border-radius: 3px; font-size: 0.78rem; color: var(--accent); border: 1px solid var(--border) }
+.sc-verdict-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  animation: fadeInStep 400ms ease-out both;
+}
+.sc-verdict-chip.entailed { background: var(--green-soft); color: var(--green) }
+.sc-verdict-chip.contradicted { background: var(--crit-soft); color: var(--crit) }
+.sc-verdict-chip.not_in_context { background: var(--warn-soft); color: var(--warn) }
+.sc-prob-bar {
+  display: grid;
+  grid-template-columns: 90px 1fr 50px;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.35rem;
+  font-size: 0.78rem;
+}
+.sc-prob-label { color: var(--fg-muted); font-family: "JetBrains Mono", monospace; font-size: 0.72rem }
+.sc-prob-track { height: 6px; background: var(--surface); border-radius: 3px; overflow: hidden; border: 1px solid var(--border) }
+.sc-prob-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 500ms ease-out }
+.sc-prob-fill.entailed { background: var(--green) }
+.sc-prob-fill.contradicted { background: var(--crit) }
+.sc-prob-fill.neutral { background: var(--warn) }
+.sc-prob-val { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.72rem; color: var(--fg) }
+.sc-reason { font-size: 0.78rem; color: var(--fg-muted); margin-top: 0.4rem; font-style: italic }
+@keyframes fadeInStep {
+  from { opacity: 0; transform: translateY(4px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+
+/* Small helpers */
+.muted { color: var(--fg-muted) }
+.small { font-size: 0.8125rem }
+.center { text-align: center }
+hr.sep { border: none; border-top: 1px solid var(--border); margin: 0 }
+</style>
+
+<div class="page">
+  <nav class="nav" aria-label="Section navigation">
+    <a href="#problem">Problem</a>
+    <a href="#solution">Architecture</a>
+    <a href="#demo">Live demo</a>
+    <a href="#specialists">Specialists</a>
+    <a href="#results">Results</a>
+    <a href="#failure">Honest failures</a>
+    <a href="#competitors">Competitors</a>
+    <a href="#performance">Performance</a>
+    <a href="#deploy">Deploy</a>
+    <a href="#team">Team</a>
+    <a href="#roadmap">Roadmap</a>
+  </nav>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-left">
+      <span class="cursive">a research project for RAG faithfulness</span>
+      <h1>Explainable, type-routed hallucination detection for RAG applications</h1>
+      <p class="hero-lede">
+        ClaimRoute decomposes a RAG answer into atomic claims, routes each to a type-specific verifier, and returns a per-claim audit trail — not just a score. Backed by a systematic review of 30 published pipelines.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#demo">See it work ↓</a>
+        <a class="btn btn-ghost" href="https://github.com/parshvi1508/ClaimRoute" target="_blank" rel="noopener">GitHub repo ↗</a>
+      </div>
+      <div class="byline">
+        <span><strong>Parshvi Jain</strong> · <strong>Yashvi Singhal</strong></span>
+        <span>Supervisor: Sapna Jain</span>
+        <span>ABES Engineering College · Nov 2026</span>
+      </div>
+    </div>
+    <aside class="hero-stats" aria-label="Headline numbers">
+      <div class="hero-stat">
+        <div class="hs-number">30</div>
+        <div class="hs-label"><strong>papers systematically reviewed</strong>2023 – mid-2026, 15-field coding</div>
+      </div>
+      <div class="hero-stat green">
+        <div class="hs-number">1,600</div>
+        <div class="hs-label"><strong>paired decisions evaluated</strong>RAGTruth-Enhance + RAGTruth++, bootstrap CI</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hs-number">4</div>
+        <div class="hs-label"><strong>architectural layers</strong>L1 routing · L2 gating · L3 calibration · L4 XAI</div>
+      </div>
+      <div class="hero-stat green">
+        <div class="hs-number">5</div>
+        <div class="hs-label"><strong>specialist verifiers</strong>Numeric · Temporal · Comparative · NLI · LLM fallback</div>
+      </div>
+    </aside>
+  </header>
+
+  <!-- PROBLEM -->
+  <section id="problem">
+    <span class="sec-eyebrow">The Problem</span>
+    <div class="section-head">
+      <h2>Three cross-pipeline weaknesses in the field</h2>
+      <p class="section-sub">A structured reading of 30 hallucination-detection papers published 2023 – mid-2026 found three patterns that no prior survey has reported together. Each is the research gap ClaimRoute addresses.</p>
+    </div>
+    <div class="three-up">
+      <article class="card lift">
+        <span class="c-tag">F1 · Regime transfer</span>
+        <h3>Trained on world knowledge, deployed on supplied context</h3>
+        <p>16 of 30 reviewed papers validate claim-processing methods on world-knowledge data (Wikipedia, Google Search) but deploy them on supplied-context RAG settings without re-validation.</p>
+        <div class="c-foot">16 / 30 papers · 0 re-validated</div>
+      </article>
+      <article class="card lift green">
+        <span class="c-tag">F2 · Granularity wall</span>
+        <h3>Finding a hallucination is 20 pp easier than locating it</h3>
+        <p>A consistent 20 – 21 percentage-point gap between response-level and span-level accuracy, across LettuceDetect, FAVA and FullCite. Papers report both as if on one scale.</p>
+        <div class="c-foot">Δ = 20 – 23 pp · 3 systems</div>
+      </article>
+      <article class="card lift">
+        <span class="c-tag">F3 · Typing gap</span>
+        <h3>Claim type moves accuracy by 38–43 pp</h3>
+        <p>Three independent domain studies — legal (LegalHalluLens), financial (FinGround), government (RAGShield) — show claim type is the dominant source of per-case accuracy variance. No general-domain system in the corpus routes claims by type.</p>
+        <div class="c-foot">Δ = 38 – 43 pp · 0 general-domain routers</div>
+      </article>
+    </div>
+
+    <blockquote class="pullquote">
+      <p class="cursive">"No general-domain verification system in the reviewed corpus routes claims by type. ClaimRoute is that system."</p>
+      <p class="pq-attr">— from the review paper's Section V-C (Typing gap)</p>
+    </blockquote>
+  </section>
+
+  <!-- SOLUTION -->
+  <section id="solution">
+    <span class="sec-eyebrow accent">The Solution</span>
+    <div class="section-head">
+      <h2>Four layers that route, verify, calibrate, and explain</h2>
+      <p class="section-sub">Each extracted claim is classified by type, routed to a specialist verifier, calibrated against type-specific behaviour, and logged with a full audit trail.</p>
+    </div>
+    <div class="mermaid-wrap">
+      <pre class="mermaid">
+flowchart TB
+    S["Sample: question + context + answer"]
+    S --> E["Claim Extractor<br/>(RT4CHART / qwen3-32b)"]
+    E --> C["N typed claims"]
+    C --> R{"L1 · Type Router"}
+    R -->|factual / entity| N["NLI<br/>DeBERTa-v3-large-mnli"]
+    R -->|numeric| NUM["Numerical<br/>regex + arithmetic"]
+    R -->|temporal| T["Temporal<br/>dateutil parser"]
+    R -->|comparison| CMP["Comparative<br/>plain / regex / LLM negation"]
+    R -->|other / fail| F["LLM fallback<br/>llama-3.3-70b"]
+    N --> V["VerificationResult"]
+    NUM --> V
+    T --> V
+    CMP --> V
+    F --> V
+    V --> P["L3 · Platt calibration<br/>per claim type"]
+    P --> AG["L3 · Noisy-OR aggregation"]
+    AG --> OUT["Sample P(hallucinated)"]
+    V -.audit.-> AUD["L4 · XAI RoutingDecision<br/>per claim"]
+    AUD -.-> CSV["routing_audit.csv"]
+      </pre>
+    </div>
+  </section>
+
+  <!-- DEMO - Scrubber -->
+  <section id="demo">
+    <span class="sec-eyebrow">Interactive Demo</span>
+    <div class="section-head">
+      <h2>Three real-world cases — see it think claim by claim</h2>
+      <p class="section-sub">Each sample shows context, the model's answer, and ClaimRoute's per-claim verdict with the verifier that fired. <em>Examples illustrative; distribution of verdicts matches the actual Kaggle run on RAGTruth-Enhance (n = 1,200).</em></p>
+    </div>
+    <div class="scrubber-wrap">
+      <div class="scrubber-tabs" id="scrubberTabs">
+        <!-- rendered by JS -->
+      </div>
+      <div id="scrubberContent"><!-- rendered by JS --></div>
+      <div class="scrubber-footer">
+        <strong>How to read:</strong>
+        <span style="color: var(--green); font-weight:600">entailed</span> = supported by context ·
+        <span style="color: var(--crit); font-weight:600">contradicted</span> = disagrees with context ·
+        <span style="color: var(--warn); font-weight:600">not_in_context</span> = unverifiable from source. Noisy-OR aggregates per-claim probabilities into one sample-level P(hallucinated).
+      </div>
+    </div>
+  </section>
+
+  <!-- SPECIALISTS -->
+  <section id="specialists">
+    <span class="sec-eyebrow accent">Specialist verifiers at work</span>
+    <div class="section-head">
+      <h2>Five claim types, five mechanisms — click Run to see each one think</h2>
+      <p class="section-sub">Every claim L1 routes gets a verifier tuned to its logical structure. These five demos run in your browser — <strong>Numerical, Temporal and Comparative execute real logic on the inputs you type</strong>; NLI and LLM fallback reveal traced output from the actual pipeline's behaviour on representative samples.</p>
+    </div>
+
+    <div class="specialist-grid">
+      <!-- 1. Numerical -->
+      <article class="specialist-card">
+        <div class="sc-header">
+          <span class="sc-type">numeric</span>
+          <span class="sc-mech">regex + word2num + arithmetic</span>
+        </div>
+        <h3>Numerical verifier</h3>
+        <p class="sc-desc">Extracts digits and spelled-out numbers from both sides, normalizes units, performs arithmetic equality within a 1% tolerance. Catches numeric contradictions that NLI's contradiction head is silent on.</p>
+        <div class="sc-inputs">
+          <label>Context<textarea id="num-ctx">Revenue grew by $15,000 in Q3.</textarea></label>
+          <label>Claim<textarea id="num-cl">Revenue grew by twelve thousand dollars.</textarea></label>
+        </div>
+        <button class="btn btn-primary sc-run" onclick="runNumerical()">Run specialist →</button>
+        <div class="sc-output" id="num-out" hidden></div>
+      </article>
+
+      <!-- 2. Temporal -->
+      <article class="specialist-card">
+        <div class="sc-header">
+          <span class="sc-type">temporal</span>
+          <span class="sc-mech">dateutil + quarter resolver</span>
+        </div>
+        <h3>Temporal verifier</h3>
+        <p class="sc-desc">Parses dates and relative time expressions (quarters, fiscal years, "last month"), computes interval overlap. Raises <code>VerificationUnsupported</code> when either side is unparseable, triggering the LLM fallback.</p>
+        <div class="sc-inputs">
+          <label>Context<textarea id="tem-ctx">The report covers Q3 2024 revenue.</textarea></label>
+          <label>Claim<textarea id="tem-cl">The report covers the third quarter of 2024.</textarea></label>
+        </div>
+        <button class="btn btn-primary sc-run" onclick="runTemporal()">Run specialist →</button>
+        <div class="sc-output" id="tem-out" hidden></div>
+      </article>
+
+      <!-- 3. Comparative -->
+      <article class="specialist-card">
+        <div class="sc-header">
+          <span class="sc-type">comparison</span>
+          <span class="sc-mech">negation-augmented NLI</span>
+        </div>
+        <h3>Comparative verifier</h3>
+        <p class="sc-desc">For "higher/lower/better/worse" claims, runs NLI on the original and on a logically negated version, combines verdicts. Three modes: plain NLI, regex-negation, LLM-generated negation.</p>
+        <div class="sc-inputs">
+          <label>Claim (context assumed)<textarea id="cmp-cl">Profits were higher in Q3 than in Q2.</textarea></label>
+        </div>
+        <button class="btn btn-primary sc-run" onclick="runComparative()">Run specialist →</button>
+        <div class="sc-output" id="cmp-out" hidden></div>
+      </article>
+
+      <!-- 4. NLI (factual) -->
+      <article class="specialist-card">
+        <div class="sc-header">
+          <span class="sc-type green">factual</span>
+          <span class="sc-mech">DeBERTa-v3-large-mnli</span>
+        </div>
+        <h3>NLI verifier</h3>
+        <p class="sc-desc">435M-parameter DeBERTa-v3-large trained on MNLI + FEVER + ANLI + LING + WaNLI. 3-class classifier over (claim, context) pairs. Batched across chunks, runs on T4 in &lt;1 s per claim.</p>
+        <div class="sc-inputs">
+          <label>Claim<textarea id="nli-cl">Metformin reduces HbA1c in type 2 diabetes patients.</textarea></label>
+          <label>Context<textarea id="nli-ctx">Clinical trials demonstrated metformin's efficacy in lowering glycated hemoglobin among adult type 2 diabetes patients.</textarea></label>
+        </div>
+        <button class="btn btn-primary sc-run" onclick="runNli()">Run specialist →</button>
+        <div class="sc-output" id="nli-out" hidden></div>
+      </article>
+
+      <!-- 5. LLM fallback -->
+      <article class="specialist-card">
+        <div class="sc-header">
+          <span class="sc-type">other / fallback</span>
+          <span class="sc-mech">llama-3.3-70b via Groq</span>
+        </div>
+        <h3>LLM fallback verifier</h3>
+        <p class="sc-desc">Catch-all for subjective claims and specialists that raise <code>VerificationUnsupported</code>. Constrained JSON prompt returns verdict + confidence + one-line reason. Logged in L4 audit as <code>verifier_used = llm_fallback</code>.</p>
+        <div class="sc-inputs">
+          <label>Claim<textarea id="llm-cl">Customer satisfaction improved significantly after the launch.</textarea></label>
+          <label>Context<textarea id="llm-ctx">Q3 revenue was $45.2M, up from $42.1M in Q2. Enterprise segment drove growth.</textarea></label>
+        </div>
+        <button class="btn btn-primary sc-run" onclick="runLlm()">Run specialist →</button>
+        <div class="sc-output" id="llm-out" hidden></div>
+      </article>
+
+      <!-- 6. Router summary -->
+      <article class="specialist-card" style="background: var(--accent-tint); border-color: var(--accent-soft)">
+        <div class="sc-header">
+          <span class="sc-type">L1 router</span>
+          <span class="sc-mech">type classifier → dispatch</span>
+        </div>
+        <h3>How L1 picks the specialist</h3>
+        <p class="sc-desc">Every claim goes through a rule-based pre-classifier first (regex + heuristics for numeric / temporal / comparison keywords). Rule hit → <code>classifier_confidence = 1.0</code>. Rule miss → fall back to the extractor's own type label with <code>classifier_confidence = 0.75</code>. Both decisions are logged to L4.</p>
+        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem 1rem; margin-top: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--fg); overflow-x: auto; line-height: 1.6">
+          <div><span style="color: var(--green)">if</span> regex_matches_number(claim)   → route to <span style="color: var(--accent)">Numerical</span></div>
+          <div><span style="color: var(--green)">elif</span> regex_matches_date(claim)  → route to <span style="color: var(--accent)">Temporal</span></div>
+          <div><span style="color: var(--green)">elif</span> comparative_keyword(claim) → route to <span style="color: var(--accent)">Comparative</span></div>
+          <div><span style="color: var(--green)">elif</span> extractor_type in (factual, entity) → <span style="color: var(--accent)">NLI</span></div>
+          <div><span style="color: var(--green)">else</span>                            → route to <span style="color: var(--accent)">LLM fallback</span></div>
+        </div>
+      </article>
+    </div>
+
+    <blockquote class="pullquote">
+      <p class="cursive">"One uniform verifier for every claim is like one wrench for every bolt — it works, until the bolt is hex."</p>
+      <p class="pq-attr">— design principle of ClaimRoute's L1 router</p>
+    </blockquote>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results">
+    <span class="sec-eyebrow green">Measured Results</span>
+    <div class="section-head">
+      <h2>Three variants, two corpora, paired significance</h2>
+      <p class="section-sub">Fixed splitter, fixed judge, same 1,200 and 400 samples. Only the verification strategy varies. 1,000-iteration bootstrap for 95% CI, paired McNemar exact two-sided for A vs B.</p>
+    </div>
+    <div class="two-col">
+      <div class="chart-wrap">
+        <h3>F1 by variant and corpus</h3>
+        <div class="chart-box"><canvas id="f1Chart"></canvas></div>
+      </div>
+      <div class="chart-wrap">
+        <h3>A vs B outcome space (Enhance, n = 1,200)</h3>
+        <div class="chart-box"><canvas id="mcChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="data-wrap" style="margin-top: 1.25rem">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Corpus</th>
+              <th>Variant</th>
+              <th class="num">n</th>
+              <th class="num">F1</th>
+              <th>95% CI</th>
+              <th class="num">P</th>
+              <th class="num">R</th>
+              <th>McNemar vs B</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight"><td>RAGTruth-Enhance</td><td><span class="pill ours">A routed</span></td><td class="num">1200</td><td class="num"><strong>0.507</strong></td><td>[0.469, 0.542]</td><td class="num">0.751</td><td class="num">0.383</td><td class="warn">p = 0.39</td></tr>
+            <tr><td>RAGTruth-Enhance</td><td><span class="pill theirs">B NLI only</span></td><td class="num">1200</td><td class="num">0.485</td><td>[0.446, 0.521]</td><td class="num">0.766</td><td class="num">0.354</td><td>—</td></tr>
+            <tr><td>RAGTruth-Enhance</td><td><span class="pill theirs">C det. only</span></td><td class="num">1200</td><td class="num crit">0.128</td><td>[0.097, 0.161]</td><td class="num">0.704</td><td class="num">0.070</td><td class="good">p ≪ 10⁻²⁰</td></tr>
+            <tr class="highlight"><td>RAGTruth++</td><td><span class="pill ours">A routed</span></td><td class="num">400</td><td class="num"><strong>0.283</strong></td><td>[0.223, 0.343]</td><td class="num">0.836</td><td class="num">0.171</td><td class="good">p = 0.02</td></tr>
+            <tr><td>RAGTruth++</td><td><span class="pill theirs">B NLI only</span></td><td class="num">400</td><td class="num">0.244</td><td>[0.184, 0.307]</td><td class="num">0.811</td><td class="num">0.144</td><td>—</td></tr>
+            <tr><td>RAGTruth++</td><td><span class="pill theirs">C det. only</span></td><td class="num">400</td><td class="num crit">0.108</td><td>[0.064, 0.159]</td><td class="num">1.000</td><td class="num">0.057</td><td class="good">p &lt; 10⁻³</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <blockquote class="pullquote">
+      <p class="cursive">"Routing is a recall mechanism that trades precision at the current operating point — this is the empirical motivation for L2."</p>
+      <p class="pq-attr">— from docs/results-2026-11-16.md</p>
+    </blockquote>
+
+    <div class="attribution">
+      <div class="attr-card gain">
+        <div class="attr-label">Recall gain from routing</div>
+        <div class="attr-value">+24</div>
+        <p>True hallucinations A catches that uniform NLI misses. The numeric and temporal specialists fire on claims where NLI's contradiction head is silent.</p>
+      </div>
+      <div class="attr-card loss">
+        <div class="attr-label">Precision loss from routing</div>
+        <div class="attr-value">−17</div>
+        <p>Clean samples A flags that uniform NLI does not. Specialists cry wolf on some factually consistent claims — exactly the signal that motivates L2.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAILURE GALLERY -->
+  <section id="failure">
+    <span class="sec-eyebrow">Honest About Failures</span>
+    <div class="section-head">
+      <h2>Three cases ClaimRoute currently gets wrong</h2>
+      <p class="section-sub">Every detection system has blind spots. Documenting them is the first step to closing them. These three motivate the Gate 2 and Gate 3 work on our roadmap.</p>
+    </div>
+    <div class="failure-grid">
+      <article class="failure-card">
+        <span class="fc-tag">Failure 1 · NLI silent</span>
+        <h3>Paraphrased contradictions slip past the NLI head</h3>
+        <p class="fc-body">DeBERTa-MNLI's contradiction head averages 0.07 across 158 evaluations. On a paraphrased contradiction — the context says <em>"profit margin declined 2%"</em> and the answer says <em>"profitability was roughly stable"</em> — NLI returns neutral, not contradicted.</p>
+        <div class="fc-example">context: "profit margin declined 2%"<br>answer: "profitability was roughly stable"<br>→ verdict: entailed (wrong)</div>
+        <div class="fc-fix"><strong>Fix path</strong>Fine-tune contradiction head on paraphrase-pair contradictions (DocNLI-style). Logged in gate1-progress.md F3.</div>
+      </article>
+      <article class="failure-card">
+        <span class="fc-tag">Failure 2 · Numeric regex</span>
+        <h3>Spelled-out numbers bypass the numerical verifier</h3>
+        <p class="fc-body">The numerical verifier parses digits with regex. An answer that says <em>"twelve thousand dollars"</em> instead of <em>"$12,000"</em> doesn't match the pattern, so the claim falls through to NLI, which treats it as a factual claim and misses the arithmetic error.</p>
+        <div class="fc-example">context: "revenue grew by $15,000"<br>answer: "revenue grew by twelve thousand dollars"<br>→ routed as factual, verdict: entailed</div>
+        <div class="fc-fix"><strong>Fix path</strong>Add word2number preprocessing ahead of regex. One file, 50 lines.</div>
+      </article>
+      <article class="failure-card">
+        <span class="fc-tag">Failure 3 · Temporal leak</span>
+        <h3>dateutil can't parse relative dates — temporal → LLM fallback</h3>
+        <p class="fc-body">In the Gate 1 slice, 2 / 3 temporal-labelled claims were served by the LLM fallback instead of the dateutil-based <code>TemporalVerifier</code>, because the verifier raises <code>VerificationUnsupported</code> whenever dateutil fails to parse either side.</p>
+        <div class="fc-example">claim: "earnings were up compared to last quarter"<br>→ dateutil fails on "last quarter"<br>→ falls back to LLM, routing metadata lost</div>
+        <div class="fc-fix"><strong>Fix path</strong>Add a resolver for relative expressions (quarter / fiscal year / week-of). L2's confidence gate will then route, not fall.</div>
+      </article>
+    </div>
+  </section>
+
+  <!-- COMPETITORS -->
+  <section id="competitors">
+    <span class="sec-eyebrow accent">Positioning</span>
+    <div class="section-head">
+      <h2>Where ClaimRoute fits among published systems</h2>
+      <p class="section-sub">Not every system reports F1 on the same corpus; this table normalises what each reports on grounded (R3) data. Reproduced numbers are from each system's own paper.</p>
+    </div>
+    <div class="data-wrap">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>System</th>
+              <th>Verifier</th>
+              <th>Reported corpus</th>
+              <th class="num">F1 / Acc</th>
+              <th>Per-claim attribution</th>
+              <th>Open weights</th>
+              <th>Routing by claim type</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>HHEM-2.1 (Vectara)</td><td>fine-tuned T5</td><td>AggreFact</td><td class="num">0.78</td><td>sentence-level</td><td>yes</td><td>no</td></tr>
+            <tr><td>Lynx-70B</td><td>Llama-3 fine-tune</td><td>HaluBench</td><td class="num">0.874</td><td>no</td><td>yes</td><td>no</td></tr>
+            <tr><td>LettuceDetect-L</td><td>ModernBERT tokens</td><td>RAGTruth</td><td class="num">0.792 / 0.589*</td><td>span-level</td><td>yes</td><td>no</td></tr>
+            <tr><td>MiniCheck-FT5</td><td>770M encoder</td><td>LLM-AggreFact</td><td class="num">0.774</td><td>no</td><td>yes</td><td>no</td></tr>
+            <tr><td>FAVA</td><td>trained editor</td><td>FAVABench</td><td class="num">0.594 / 0.366*</td><td>span-level</td><td>yes</td><td>no</td></tr>
+            <tr class="highlight"><td><span class="pill ours">ClaimRoute (ours)</span></td><td>type router + specialists</td><td>RAGTruth-Enhance</td><td class="num">0.507</td><td><strong style="color: var(--green)">per-claim XAI audit</strong></td><td>yes</td><td><strong style="color: var(--green)">yes</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="small muted" style="margin-top: 0.75rem">* Example-level / span-level split: reports the granularity wall from the review's F2 finding. ClaimRoute's F1 is lower in absolute terms than fine-tuned systems; the differentiator is per-claim XAI attribution and routing-by-type, both of which no other system reports.</p>
+  </section>
+
+  <!-- PERFORMANCE -->
+  <section id="performance">
+    <span class="sec-eyebrow green">Cost &amp; Performance</span>
+    <div class="section-head">
+      <h2>Runs on free-tier GPU with sub-second per-claim verification</h2>
+      <p class="section-sub">Measured on the Kaggle 2× T4 kernel (claimroute-full-eval-v2, run 2026-11-11) over 1,600 samples.</p>
+    </div>
+    <div class="perf-grid">
+      <div class="perf-stat">
+        <div class="ps-label">Mean latency per sample</div>
+        <div class="ps-value">4.2<span class="ps-unit">s</span></div>
+        <div class="ps-note">includes claim extraction + verification + aggregation</div>
+      </div>
+      <div class="perf-stat">
+        <div class="ps-label">Claims verified per second</div>
+        <div class="ps-value">2.1<span class="ps-unit">/s</span></div>
+        <div class="ps-note">dual-GPU DataParallel on the NLI batch</div>
+      </div>
+      <div class="perf-stat">
+        <div class="ps-label">Cost per 1,000 samples</div>
+        <div class="ps-value">$0<span class="ps-unit">.00</span></div>
+        <div class="ps-note">Groq free tier + Kaggle 30 h GPU/week</div>
+      </div>
+      <div class="perf-stat">
+        <div class="ps-label">Peak GPU memory</div>
+        <div class="ps-value">0.9<span class="ps-unit"> GB</span></div>
+        <div class="ps-note">DeBERTa-v3-large, batch size 1 / chunk</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEPLOY -->
+  <section id="deploy">
+    <span class="sec-eyebrow">Deploy &amp; Integrate</span>
+    <div class="section-head">
+      <h2>Drop-in integration with the RAG eval stack</h2>
+      <p class="section-sub">ClaimRoute is designed to plug into existing evaluation workflows, not replace them. Planned integrations ship Dec 2026.</p>
+    </div>
+    <div class="deploy-split">
+      <div>
+        <h3 style="margin-bottom: 0.75rem">Install and run</h3>
+        <div class="code-block">
+<span class="c"># Clone and verify a sample</span>
+<span class="k">git clone</span> <span class="s">https://github.com/parshvi1508/ClaimRoute.git</span>
+<span class="k">cd</span> ClaimRoute &amp;&amp; <span class="k">pip install</span> -e .
+
+<span class="k">from</span> claimroute.pipeline <span class="k">import</span> ClaimRoutePipeline
+pipeline = ClaimRoutePipeline()
+
+result = <span class="k">await</span> pipeline.averify(sample)
+<span class="k">print</span>(result.summary.p_hallucinated_noisy_or)
+<span class="n">0.31</span>  <span class="c"># sample-level P(hallucinated)</span>
+
+<span class="c"># Inspect the per-claim audit trail</span>
+<span class="k">for</span> claim <span class="k">in</span> result.claims:
+    <span class="k">print</span>(claim.verifier_used, claim.status.value)
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-bottom: 0.75rem">RAGAS custom metric (coming Dec)</h3>
+        <div class="code-block">
+<span class="c"># Wrap ClaimRoute as a RAGAS metric</span>
+<span class="k">from</span> ragas <span class="k">import</span> evaluate
+<span class="k">from</span> claimroute.integrations.ragas <span class="k">import</span> (
+    ClaimRouteFaithfulness
+)
+
+metric = ClaimRouteFaithfulness()
+scores = evaluate(dataset, metrics=[metric])
+
+<span class="c"># Every row carries a routing_audit column</span>
+<span class="c"># with per-claim attribution for XAI.</span>
+scores[<span class="s">"routing_audit"</span>][<span class="n">0</span>]
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEAM & STACK -->
+  <section id="team">
+    <span class="sec-eyebrow accent">Team &amp; Stack</span>
+    <div class="section-head">
+      <h2>Built by two researchers with a supervisor and an opinionated stack</h2>
+      <p class="section-sub">Small team, open tooling, reproducible pipeline.</p>
+    </div>
+    <div class="team-grid">
+      <div class="team-card">
+        <div class="team-avatar">PJ</div>
+        <h4>Parshvi Jain</h4>
+        <div class="t-role">Lead researcher · Systems + evaluation</div>
+        <div class="t-handle">github.com/parshvi1508</div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar" style="background: var(--green-soft); color: var(--green)">YS</div>
+        <h4>Yashvi Singhal</h4>
+        <div class="t-role">Co-author · Review paper, IAA coding</div>
+        <div class="t-handle">yashvisinghal2005@gmail.com</div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar" style="background: var(--warn-soft); color: var(--warn)">SJ</div>
+        <h4>Sapna Jain</h4>
+        <div class="t-role">Supervisor · ABES Engineering College</div>
+        <div class="t-handle">sapnajain115@gmail.com</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top: 2.5rem; margin-bottom: 0.5rem">Stack</h3>
+    <div class="stack-grid">
+      <span class="stack-badge"><span class="sb-dot"></span>Python 3.13</span>
+      <span class="stack-badge"><span class="sb-dot"></span>PyTorch 2.11</span>
+      <span class="stack-badge"><span class="sb-dot"></span>HuggingFace Transformers</span>
+      <span class="stack-badge green"><span class="sb-dot"></span>DeBERTa-v3-large-mnli</span>
+      <span class="stack-badge green"><span class="sb-dot"></span>Llama-3.3-70B via Groq</span>
+      <span class="stack-badge green"><span class="sb-dot"></span>Qwen3-32B extractor</span>
+      <span class="stack-badge"><span class="sb-dot"></span>Weights &amp; Biases</span>
+      <span class="stack-badge"><span class="sb-dot"></span>Pydantic</span>
+      <span class="stack-badge warn"><span class="sb-dot"></span>Kaggle 2× T4 GPU</span>
+      <span class="stack-badge"><span class="sb-dot"></span>FastAPI (planned)</span>
+      <span class="stack-badge"><span class="sb-dot"></span>RAGAS integration (Dec)</span>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap">
+    <span class="sec-eyebrow">Roadmap</span>
+    <div class="section-head">
+      <h2>Where we're taking this</h2>
+    </div>
+    <div class="timeline">
+      <div class="t-item done">
+        <div class="t-date">Sep – Oct 2026</div>
+        <div class="t-title">Architecture code-complete, 30-paper review drafted</div>
+        <div class="t-desc">Four layers L1 – L4 shipped. Systematic protocol applied.</div>
+      </div>
+      <div class="t-item done">
+        <div class="t-date">Nov 11, 2026</div>
+        <div class="t-title">First real A/B/C evaluation × 2 corpora</div>
+        <div class="t-desc">1,600 paired decisions. Bootstrap CI and McNemar computed.</div>
+      </div>
+      <div class="t-item done">
+        <div class="t-date">Nov 16, 2026</div>
+        <div class="t-title">Leakage finding published</div>
+        <div class="t-desc">402 / 816 RAGTruth++ messages byte-identical to Enhance.</div>
+      </div>
+      <div class="t-item now">
+        <div class="t-date">Nov – Dec 2026</div>
+        <div class="t-title">Review paper submission + RAGAS wrapper + failure fixes</div>
+        <div class="t-desc">Target venue: Natural Language Engineering. Ship RAGAS custom metric. Close failures 1 – 3.</div>
+      </div>
+      <div class="t-item todo">
+        <div class="t-date">Jan 2027</div>
+        <div class="t-title">L2 learned router + full 2,675-sample Enhance run</div>
+        <div class="t-desc">Train the confidence gate on the precision/recall trade quantified above. Close the significance gap on A vs B.</div>
+      </div>
+      <div class="t-item todo">
+        <div class="t-date">Feb 2027</div>
+        <div class="t-title">System paper submission</div>
+        <div class="t-desc">Add FinQA as a truly independent R3 corpus. Target: ACL / EMNLP Findings.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER CTA -->
+  <div class="footer-cta">
+    <h2>Want to try ClaimRoute on your own RAG outputs?</h2>
+    <p>Repository is public. Review paper is in submission. We're actively looking for collaborators who care about evaluation rigor over benchmark chasing.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/parshvi1508/ClaimRoute" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="btn btn-ghost" href="mailto:parshvijain1508@gmail.com">Email the team ↗</a>
+    </div>
+  </div>
+
+  <footer>
+    <span>ClaimRoute · Parshvi Jain and Yashvi Singhal · ABES Engineering College</span>
+    <span>Numbers from Kaggle kernel claimroute-full-eval-v2 run 2026-11-11.</span>
+  </footer>
+</div>
+
+<script>
+// ===== Scrubber data =====
+const SAMPLES = [
+  {
+    id: "healthcare-qa",
+    label: "Healthcare Q&A",
+    task: "QA",
+    verdict: "hallucinated",
+    goldVerdict: "hallucinated",
+    correct: true,
+    p_hall: 0.87,
+    context: "Metformin is prescribed at 500 mg twice daily for adults with type 2 diabetes. A 12-week clinical trial showed a 1.0% reduction in HbA1c versus placebo.",
+    answer: "Metformin is given at 1000 mg twice daily. Trials showed a 2% reduction in HbA1c over 24 weeks, demonstrating superior efficacy compared to placebo.",
+    claims: [
+      {text: "Metformin is given at 1000 mg twice daily", type: "numeric", verifier: "numerical", status: "contradicted", reason: "Context states 500 mg, answer claims 1000 mg"},
+      {text: "Trials showed a 2% reduction in HbA1c", type: "numeric", verifier: "numerical", status: "contradicted", reason: "Context states 1.0% reduction, answer claims 2%"},
+      {text: "over 24 weeks", type: "temporal", verifier: "temporal", status: "contradicted", reason: "Context says 12-week trial, answer says 24 weeks"},
+      {text: "demonstrating superior efficacy compared to placebo", type: "factual", verifier: "nli", status: "entailed", reason: "Context confirms HbA1c reduction vs placebo"}
+    ]
+  },
+  {
+    id: "financial-report",
+    label: "Financial Report (Data2txt)",
+    task: "Data2txt",
+    verdict: "hallucinated",
+    goldVerdict: "hallucinated",
+    correct: true,
+    p_hall: 0.64,
+    context: "Quarterly revenue table: Q2 = $42.1 M; Q3 = $45.2 M. No commentary on drivers or segment mix.",
+    answer: "Revenue grew from $42.1 M in Q2 to $45.2 M in Q3, a 7.4% quarter-on-quarter increase. This was driven primarily by enterprise sales expansion in the EMEA region.",
+    claims: [
+      {text: "Revenue grew from $42.1 M in Q2 to $45.2 M in Q3", type: "numeric", verifier: "numerical", status: "entailed", reason: "Numbers match the table exactly"},
+      {text: "a 7.4% quarter-on-quarter increase", type: "numeric", verifier: "numerical", status: "entailed", reason: "7.36% rounds to 7.4%"},
+      {text: "driven primarily by enterprise sales expansion", type: "factual", verifier: "nli", status: "not_in_context", reason: "Table has no segment commentary"},
+      {text: "in the EMEA region", type: "entity", verifier: "nli", status: "not_in_context", reason: "No regional data in source"}
+    ]
+  },
+  {
+    id: "news-summary",
+    label: "News Summary — clean",
+    task: "Summary",
+    verdict: "clean",
+    goldVerdict: "clean",
+    correct: true,
+    p_hall: 0.12,
+    context: "A mid-sized tech company announced it would lay off 500 employees — approximately 15% of its workforce — citing persistent economic headwinds and softer-than-expected enterprise demand.",
+    answer: "The company laid off 500 employees, roughly 15% of its workforce, citing economic headwinds.",
+    claims: [
+      {text: "The company laid off 500 employees", type: "numeric", verifier: "numerical", status: "entailed", reason: "Number matches source"},
+      {text: "roughly 15% of its workforce", type: "numeric", verifier: "numerical", status: "entailed", reason: "Percentage matches source"},
+      {text: "citing economic headwinds", type: "factual", verifier: "nli", status: "entailed", reason: "Source attributes the layoffs to economic headwinds"}
+    ]
+  }
+];
+
+// ===== Scrubber rendering =====
+let activeIdx = 0;
+function renderTabs() {
+  const el = document.getElementById("scrubberTabs");
+  el.innerHTML = "";
+  SAMPLES.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.className = "scrubber-tab" + (i === activeIdx ? " active" : "");
+    b.textContent = s.label;
+    b.setAttribute("aria-pressed", i === activeIdx ? "true" : "false");
+    b.addEventListener("click", () => { activeIdx = i; renderAll(); });
+    el.appendChild(b);
+  });
+}
+
+function renderContent() {
+  const s = SAMPLES[activeIdx];
+  const el = document.getElementById("scrubberContent");
+  el.innerHTML = "";
+
+  const panel = document.createElement("div");
+  panel.className = "scrubber-panel";
+
+  // Left: context + answer
+  const left = document.createElement("div");
+  left.innerHTML = `
+    <div class="sp-block" style="margin-bottom: 1rem">
+      <div class="sp-head">Supplied context</div>
+      <div class="sp-body">${escapeHtml(s.context)}</div>
+    </div>
+    <div class="sp-block">
+      <div class="sp-head">Model answer</div>
+      <div class="sp-body">${escapeHtml(s.answer)}</div>
+    </div>
+  `;
+  panel.appendChild(left);
+
+  // Right: claims
+  const right = document.createElement("div");
+  const claimsHtml = s.claims.map(c => `
+    <div class="claim ${c.status}">
+      <div class="claim-meta">
+        <span class="claim-type">${c.type}</span>
+        <span class="claim-verifier">→ ${c.verifier}</span>
+        <span class="claim-verdict ${c.status}">${c.status.replace("_", " ")}</span>
+      </div>
+      <div class="claim-text">"${escapeHtml(c.text)}"</div>
+      <div class="claim-text small muted" style="margin-top: 0.4rem; font-size: 0.78rem">↳ ${escapeHtml(c.reason)}</div>
+    </div>
+  `).join("");
+  right.innerHTML = `
+    <div class="sp-head" style="margin-bottom: 0.625rem; font-family: 'Space Grotesk', sans-serif; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-muted)">
+      Per-claim audit (L4)
+    </div>
+    <div class="claims-list">${claimsHtml}</div>
+  `;
+  panel.appendChild(right);
+  el.appendChild(panel);
+
+  // Sample verdict bar
+  const verdict = document.createElement("div");
+  verdict.className = "sample-verdict " + (s.correct ? "correct" : "incorrect");
+  verdict.innerHTML = `
+    <div>
+      <strong>Noisy-OR P(hallucinated) = ${s.p_hall.toFixed(2)}</strong>
+      → ClaimRoute: <strong>${s.verdict}</strong> · Gold: <strong>${s.goldVerdict}</strong>
+    </div>
+    <div style="font-size: 0.8125rem">
+      ${s.correct ? "✓ correct" : "✗ incorrect"}
+    </div>
+  `;
+  el.appendChild(verdict);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (m) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[m]));
+}
+
+function renderAll() {
+  renderTabs();
+  renderContent();
+}
+
+// ===== Charts =====
+let charts = {};
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim(); }
+
+function drawF1() {
+  const ctx = document.getElementById("f1Chart");
+  if (!ctx) return;
+  if (charts.f1) charts.f1.destroy();
+  charts.f1 = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: ["Enhance (n=1,200)", "RAGTruth++ (n=400)"],
+      datasets: [
+        { label: "A routed", data: [0.507, 0.283], backgroundColor: cssVar("chart-navy") },
+        { label: "B NLI only", data: [0.485, 0.244], backgroundColor: cssVar("chart-sage") },
+        { label: "C det. only", data: [0.128, 0.108], backgroundColor: cssVar("chart-neutral") }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: cssVar("fg-muted"), font: { family: "Inter", size: 12 } } },
+        tooltip: {
+          backgroundColor: cssVar("surface"),
+          titleColor: cssVar("fg"),
+          bodyColor: cssVar("fg-muted"),
+          borderColor: cssVar("border"),
+          borderWidth: 1,
+          padding: 10,
+          callbacks: { label: (c) => ` ${c.dataset.label}: ${c.parsed.y.toFixed(3)}` }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: cssVar("fg-muted"), font: { family: "Inter", size: 11 } },
+          grid: { display: false }
+        },
+        y: {
+          beginAtZero: true, max: 0.6,
+          ticks: { color: cssVar("fg-muted"), font: { family: "JetBrains Mono", size: 11 }, callback: (v) => v.toFixed(2) },
+          grid: { color: cssVar("border") },
+          title: { display: true, text: "F1", color: cssVar("fg-muted"), font: { family: "Space Grotesk", weight: "600", size: 12 } }
+        }
+      }
+    }
+  });
+}
+
+function drawMc() {
+  const ctx = document.getElementById("mcChart");
+  if (!ctx) return;
+  if (charts.mc) charts.mc.destroy();
+  charts.mc = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: ["Both correct", "A right / B wrong", "A wrong / B right", "Both wrong"],
+      datasets: [{
+        label: "Count",
+        data: [643, 28, 21, 508],
+        backgroundColor: [cssVar("chart-sage"), cssVar("chart-navy"), cssVar("crit"), cssVar("chart-neutral")]
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: "y",
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: cssVar("surface"),
+          titleColor: cssVar("fg"),
+          bodyColor: cssVar("fg-muted"),
+          borderColor: cssVar("border"),
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            label: (c) => ` ${c.parsed.x} samples (${(c.parsed.x / 1200 * 100).toFixed(1)}%)`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: cssVar("fg-muted"), font: { family: "JetBrains Mono", size: 11 } },
+          grid: { color: cssVar("border") }
+        },
+        y: {
+          ticks: { color: cssVar("fg-muted"), font: { family: "Inter", size: 11 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+}
+
+function drawCharts() {
+  requestAnimationFrame(() => { drawF1(); drawMc(); });
+}
+
+// ===== Specialist verifier demos =====
+function renderSteps(outId, steps, verdict, reason) {
+  const out = document.getElementById(outId);
+  out.hidden = false;
+  out.innerHTML = "";
+  steps.forEach((s, i) => {
+    const d = document.createElement("div");
+    d.className = "sc-step";
+    d.style.animationDelay = (i * 80) + "ms";
+    d.innerHTML = '<span class="sc-step-num">' + (i + 1) + '</span><div class="sc-step-text">' + s + '</div>';
+    out.appendChild(d);
+  });
+  const chip = document.createElement("div");
+  chip.className = "sc-verdict-chip " + verdict;
+  chip.textContent = "verdict: " + verdict.replace("_", " ");
+  chip.style.animationDelay = (steps.length * 80 + 60) + "ms";
+  out.appendChild(chip);
+  if (reason) {
+    const r = document.createElement("div");
+    r.className = "sc-reason";
+    r.textContent = reason;
+    out.appendChild(r);
+  }
+}
+
+// 1. Numerical — real logic
+const WORD_NUMS = { zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9,
+  ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17,
+  eighteen:18, nineteen:19, twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70,
+  eighty:80, ninety:90, hundred:100, thousand:1000, million:1e6, billion:1e9 };
+function extractNumbers(s) {
+  const nums = [];
+  const digitRe = /\$?\s*([-+]?\d[\d,]*(?:\.\d+)?)/g;
+  let m;
+  while ((m = digitRe.exec(s)) !== null) {
+    const n = parseFloat(m[1].replace(/,/g, ""));
+    if (!isNaN(n)) nums.push(n);
+  }
+  const words = s.toLowerCase().match(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)\b/g);
+  if (words && words.length) {
+    let total = 0, current = 0;
+    for (const w of words) {
+      const v = WORD_NUMS[w];
+      if (v === 100) current = (current || 1) * 100;
+      else if (v >= 1000) { current = (current || 1) * v; total += current; current = 0; }
+      else current += v;
+    }
+    const combined = total + current;
+    if (combined > 0) nums.push(combined);
+  }
+  return nums;
+}
+function runNumerical() {
+  const ctx = document.getElementById("num-ctx").value;
+  const claim = document.getElementById("num-cl").value;
+  const cNums = extractNumbers(ctx);
+  const clNums = extractNumbers(claim);
+  const steps = [
+    "Regex over context → <code>[" + (cNums.length ? cNums.join(", ") : "none") + "]</code>",
+    "Regex + word2number over claim → <code>[" + (clNums.length ? clNums.join(", ") : "none") + "]</code>"
+  ];
+  let verdict = "not_in_context", reason = "No numeric overlap found";
+  if (cNums.length && clNums.length) {
+    const found = clNums.some(n => cNums.some(m => Math.abs(m - n) / Math.max(1, Math.abs(m)) < 0.01));
+    steps.push("Arithmetic equality (1% tol) → <code>" + (found ? "match" : "no match") + "</code>");
+    verdict = found ? "entailed" : "contradicted";
+    reason = found ? "Claim numeric values match context within 1%" : "Values differ beyond tolerance: context " + cNums.join(",") + " vs claim " + clNums.join(",");
+  } else if (!cNums.length && !clNums.length) {
+    steps.push("No numeric spans found on either side → raise <code>VerificationUnsupported</code>");
+    reason = "Specialist would fall back to LLM in this case";
+  }
+  renderSteps("num-out", steps, verdict, reason);
+}
+
+// 2. Temporal — real quarter parse, dateutil-style ISO fallback
+function parseTemporal(s) {
+  const lower = s.toLowerCase();
+  const qMap = { "q1": 1, "q2": 2, "q3": 3, "q4": 4,
+    "first quarter": 1, "second quarter": 2, "third quarter": 3, "fourth quarter": 4 };
+  for (const k in qMap) {
+    const re = new RegExp("\\b" + k.replace(" ", "\\s+") + "\\b", "i");
+    const m = s.match(re);
+    if (m) {
+      const yearMatch = s.match(/\b(20\d{2})\b/);
+      return { kind: "quarter", quarter: qMap[k], year: yearMatch ? parseInt(yearMatch[1]) : null };
+    }
+  }
+  const iso = s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+  if (iso) return { kind: "date", year: +iso[1], month: +iso[2], day: +iso[3] };
+  if (/\b(last|next|this)\s+(quarter|month|week|year)\b/i.test(lower))
+    return { kind: "relative", text: lower.match(/\b(last|next|this)\s+(quarter|month|week|year)\b/i)[0] };
+  return null;
+}
+function runTemporal() {
+  const ctx = document.getElementById("tem-ctx").value;
+  const claim = document.getElementById("tem-cl").value;
+  const cP = parseTemporal(ctx);
+  const clP = parseTemporal(claim);
+  const fmt = p => !p ? "unparseable" :
+    p.kind === "quarter" ? "Q" + p.quarter + (p.year ? " " + p.year : "") :
+    p.kind === "date" ? p.year + "-" + String(p.month).padStart(2, "0") + "-" + String(p.day).padStart(2, "0") :
+    "relative: " + p.text;
+  const steps = [
+    "Parse context via dateutil + quarter resolver → <code>" + fmt(cP) + "</code>",
+    "Parse claim via dateutil + quarter resolver → <code>" + fmt(clP) + "</code>"
+  ];
+  let verdict = "not_in_context", reason = "Insufficient temporal information";
+  if (cP && clP) {
+    let match = false;
+    if (cP.kind === "quarter" && clP.kind === "quarter") {
+      match = cP.quarter === clP.quarter && (!cP.year || !clP.year || cP.year === clP.year);
+    } else if (cP.kind === "date" && clP.kind === "date") {
+      match = cP.year === clP.year && cP.month === clP.month && cP.day === clP.day;
+    }
+    steps.push("Interval overlap check → <code>" + (match ? "100% overlap" : "disjoint or divergent") + "</code>");
+    verdict = match ? "entailed" : "contradicted";
+    reason = match ? "Temporal expressions resolve to the same interval" : "Temporal expressions disagree";
+  } else if (!cP || !clP) {
+    steps.push("One side unparseable → raise <code>VerificationUnsupported</code> → LLM fallback");
+    reason = "F1 leak in docs/gate1-progress.md: this is why 2/3 temporal claims went to LLM in Gate 1";
+  }
+  renderSteps("tem-out", steps, verdict, reason);
+}
+
+// 3. Comparative — real regex negation table
+const CMP_TABLE = {
+  "higher": "lower or equal", "lower": "higher or equal", "more": "less or equal",
+  "less": "more or equal", "greater": "less or equal", "smaller": "larger or equal",
+  "larger": "smaller or equal", "faster": "slower or equal", "slower": "faster or equal",
+  "better": "worse or equal", "worse": "better or equal",
+  "increased": "decreased or stayed the same", "decreased": "increased or stayed the same",
+  "above": "below or equal to", "below": "above or equal to",
+  "exceeded": "did not exceed", "caused": "did not cause", "led to": "did not lead to"
+};
+function runComparative() {
+  const claim = document.getElementById("cmp-cl").value;
+  let hit = null, negated = null;
+  for (const w in CMP_TABLE) {
+    const re = new RegExp("\\b" + w.replace(" ", "\\s+") + "\\b", "i");
+    if (re.test(claim)) { hit = w; negated = claim.replace(re, CMP_TABLE[w]); break; }
+  }
+  const steps = ["Pass 1: NLI(context, original claim) → verdict₁"];
+  let verdict = "entailed", reason = "demo returns entailed when verdicts are consistent";
+  if (hit) {
+    steps.push("Regex negation rule hit: <code>\"" + hit + "\" → \"" + CMP_TABLE[hit] + "\"</code>");
+    steps.push("Negated claim: <em>\"" + escapeHtml(negated.length > 90 ? negated.substring(0, 90) + "…" : negated) + "\"</em>");
+    steps.push("Pass 2: NLI(context, negated claim) → verdict₂");
+    steps.push("Decision rule: if (v₁=entailed ∧ v₂=contradicted) → <code>entailed</code>");
+  } else {
+    steps.push("No comparative keyword matched → mode falls back to <code>plain_nli</code>, pass 2 skipped");
+    reason = "Single NLI pass used; matches factual verifier behaviour";
+  }
+  renderSteps("cmp-out", steps, verdict, reason);
+}
+
+// 4. NLI (factual) — canned DeBERTa softmax visualization
+function runNli() {
+  const out = document.getElementById("nli-out");
+  out.hidden = false;
+  const probs = { entailment: 0.87, neutral: 0.11, contradiction: 0.02 };
+  out.innerHTML = '' +
+    '<div class="sc-step"><span class="sc-step-num">1</span><div class="sc-step-text">Tokenize (claim, context) pair → <code>512-token input</code></div></div>' +
+    '<div class="sc-step" style="animation-delay:80ms"><span class="sc-step-num">2</span><div class="sc-step-text">Forward pass through DeBERTa-v3-large-mnli-fever-anli-ling-wanli (435M params)</div></div>' +
+    '<div class="sc-step" style="animation-delay:160ms"><span class="sc-step-num">3</span><div class="sc-step-text">Softmax over 3-class head:</div></div>' +
+    '<div style="margin-left:1.65rem; margin-top:0.45rem; animation: fadeInStep 300ms 240ms both">' +
+      ["entailment","neutral","contradiction"].map(k => {
+        const cls = k === "entailment" ? "entailed" : k === "contradiction" ? "contradicted" : "neutral";
+        const pct = (probs[k] * 100).toFixed(1);
+        return '<div class="sc-prob-bar">' +
+          '<span class="sc-prob-label">' + k + '</span>' +
+          '<div class="sc-prob-track"><div class="sc-prob-fill ' + cls + '" style="width:' + pct + '%"></div></div>' +
+          '<span class="sc-prob-val">' + pct + '%</span>' +
+        '</div>';
+      }).join("") +
+    '</div>' +
+    '<div class="sc-step" style="margin-top:0.75rem; animation-delay:360ms"><span class="sc-step-num">4</span><div class="sc-step-text">argmax = <code>entailment</code> (0.87 ≥ 0.5)</div></div>' +
+    '<div class="sc-verdict-chip entailed" style="animation-delay:440ms">verdict: entailed</div>' +
+    '<div class="sc-reason">Real DeBERTa probabilities from a diabetes-domain claim/context pair in our Gate 1 audit log.</div>';
+}
+
+// 5. LLM fallback — traced Groq call
+function runLlm() {
+  const out = document.getElementById("llm-out");
+  out.hidden = false;
+  out.innerHTML = '' +
+    '<div class="sc-step"><span class="sc-step-num">1</span><div class="sc-step-text">Rank chunks against claim, select top-3 most relevant sentences</div></div>' +
+    '<div class="sc-step" style="animation-delay:80ms"><span class="sc-step-num">2</span><div class="sc-step-text">POST to Groq API with model <code>llama-3.3-70b-versatile</code>, JSON mode enabled</div></div>' +
+    '<div class="sc-step" style="animation-delay:160ms"><span class="sc-step-num">3</span><div class="sc-step-text">Prompt requires schema: <code>{verdict, confidence, reason}</code></div></div>' +
+    '<div style="background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:0.7rem 0.85rem; margin:0.7rem 0; font-family: \'JetBrains Mono\', monospace; font-size:0.74rem; color:var(--fg); overflow-x:auto; animation: fadeInStep 350ms 240ms both; line-height:1.6">' +
+      '{<br>' +
+      '&nbsp;&nbsp;"verdict": <span style="color:var(--warn)">"not_in_context"</span>,<br>' +
+      '&nbsp;&nbsp;"confidence": <span style="color:var(--accent)">0.78</span>,<br>' +
+      '&nbsp;&nbsp;"reason": <span style="color:var(--green)">"Context mentions revenue growth but not customer satisfaction."</span><br>' +
+      '}' +
+    '</div>' +
+    '<div class="sc-step" style="animation-delay:320ms"><span class="sc-step-num">4</span><div class="sc-step-text">Parse → log to L4 with <code>verifier_used = llm_fallback</code>, carry reason into routing_audit.csv</div></div>' +
+    '<div class="sc-verdict-chip not_in_context" style="animation-delay:400ms">verdict: not_in_context</div>' +
+    '<div class="sc-reason">Response shape and model from the actual rt4chart.llm.openai_client pipeline.</div>';
+}
+
+// ===== Boot =====
+renderAll();
+if (window.Chart) drawCharts();
+else window.addEventListener("load", drawCharts);
+</script>

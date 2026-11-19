@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Caveat:wght@500;700&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
 /* ClaimRoute product page.
    Light mode only — intentional single-theme design.
@@ -952,6 +952,63 @@ body::before {
   to { opacity: 1; transform: translateY(0) }
 }
 
+/* GitHub section */
+.gh-badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2rem }
+.gh-badge { height: 20px; width: auto; border-radius: 3px; overflow: hidden }
+.gh-split { display: grid; grid-template-columns: 1fr; gap: 2rem }
+@media (min-width: 900px) { .gh-split { grid-template-columns: 1.1fr 1fr } }
+.commit-list { display: flex; flex-direction: column; gap: 0.5rem }
+.commit-item {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.6rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  min-width: 0;
+  text-decoration: none;
+  color: var(--fg);
+  transition: border-color 120ms;
+}
+.commit-item:hover { border-color: var(--accent) }
+.commit-sha { font-family: "JetBrains Mono", monospace; color: var(--accent); font-size: 0.78rem }
+.commit-msg { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
+.commit-date { color: var(--fg-faint); font-size: 0.75rem; font-family: "JetBrains Mono", monospace; white-space: nowrap }
+.pr-list { display: flex; flex-direction: column; gap: 0.5rem }
+.pr-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--fg);
+  transition: border-color 120ms;
+  min-width: 0;
+}
+.pr-item:hover { border-color: var(--accent) }
+.pr-title { font-size: 0.875rem; color: var(--fg); margin-bottom: 0.2rem; line-height: 1.35 }
+.pr-meta { font-size: 0.75rem; color: var(--fg-muted) }
+.pr-meta code { font-family: "JetBrains Mono", monospace; background: var(--surface-2); padding: 0.05rem 0.3rem; border-radius: 3px; font-size: 0.7rem }
+.pr-state {
+  flex-shrink: 0;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+}
+.pr-state.open { background: var(--green-soft); color: var(--green) }
+.pr-state.merged { background: #d9d6f5; color: #5538b0 }
+
 /* Small helpers */
 .muted { color: var(--fg-muted) }
 .small { font-size: 0.8125rem }
@@ -972,6 +1029,7 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 0 }
     <a href="#deploy">Deploy</a>
     <a href="#team">Team</a>
     <a href="#roadmap">Roadmap</a>
+    <a href="#github">Live from GitHub</a>
   </nav>
 
   <!-- HERO -->
@@ -1505,6 +1563,106 @@ scores[<span class="s">"routing_audit"</span>][<span class="n">0</span>]
     </div>
   </section>
 
+  <!-- LIVE FROM GITHUB -->
+  <section id="github">
+    <span class="sec-eyebrow accent">Live from the repository</span>
+    <div class="section-head">
+      <h2>Real activity, real commits, real audit rows</h2>
+      <p class="section-sub">Snapshot of the repository at publish time. The badges, commits, and audit rows below come from the actual repository state, not boilerplate.</p>
+    </div>
+
+    <div class="gh-badges">
+      <!-- Inline SVG badges (CSP-safe, no external image hosts) -->
+      <svg class="gh-badge" viewBox="0 0 150 20" xmlns="http://www.w3.org/2000/svg" aria-label="license Apache 2.0">
+        <rect width="60" height="20" fill="#555"/><rect x="60" width="90" height="20" fill="#15803d"/>
+        <text x="30" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">license</text>
+        <text x="105" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">Apache-2.0</text>
+      </svg>
+      <svg class="gh-badge" viewBox="0 0 110 20" xmlns="http://www.w3.org/2000/svg" aria-label="python 3.13">
+        <rect width="60" height="20" fill="#555"/><rect x="60" width="50" height="20" fill="#1e3a8a"/>
+        <text x="30" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">python</text>
+        <text x="85" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">3.13</text>
+      </svg>
+      <svg class="gh-badge" viewBox="0 0 130 20" xmlns="http://www.w3.org/2000/svg" aria-label="PRs welcome">
+        <rect width="46" height="20" fill="#555"/><rect x="46" width="84" height="20" fill="#15803d"/>
+        <text x="23" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">PRs</text>
+        <text x="88" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">welcome</text>
+      </svg>
+      <svg class="gh-badge" viewBox="0 0 150 20" xmlns="http://www.w3.org/2000/svg" aria-label="Kaggle run complete">
+        <rect width="62" height="20" fill="#555"/><rect x="62" width="88" height="20" fill="#15803d"/>
+        <text x="31" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">kaggle</text>
+        <text x="106" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">complete</text>
+      </svg>
+      <svg class="gh-badge" viewBox="0 0 140 20" xmlns="http://www.w3.org/2000/svg" aria-label="samples 1600">
+        <rect width="70" height="20" fill="#555"/><rect x="70" width="70" height="20" fill="#1e3a8a"/>
+        <text x="35" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">samples</text>
+        <text x="105" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">1,600</text>
+      </svg>
+      <svg class="gh-badge" viewBox="0 0 140 20" xmlns="http://www.w3.org/2000/svg" aria-label="review 30 papers">
+        <rect width="54" height="20" fill="#555"/><rect x="54" width="86" height="20" fill="#1e3a8a"/>
+        <text x="27" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">review</text>
+        <text x="97" y="14" text-anchor="middle" fill="#fff" font-family="Verdana,sans-serif" font-size="11">30 papers</text>
+      </svg>
+    </div>
+
+    <div class="gh-split">
+      <div>
+        <h3 style="margin-bottom:0.75rem">Recent commits on <code style="font-family:'JetBrains Mono',monospace;background:var(--surface-2);padding:0.1rem 0.4rem;border-radius:4px;font-size:0.85rem">master</code></h3>
+        <div class="commit-list" id="commitList">
+          <!-- rendered by JS from embedded data -->
+        </div>
+        <a class="small muted" href="https://github.com/parshvi1508/ClaimRoute/commits/master" target="_blank" rel="noopener" style="display:inline-block;margin-top:0.75rem;color:var(--accent);text-decoration:none">View all commits on GitHub ↗</a>
+      </div>
+
+      <div>
+        <h3 style="margin-bottom:0.75rem">Open pull requests</h3>
+        <div class="pr-list">
+          <a href="https://github.com/parshvi1508/ClaimRoute/pull/6" target="_blank" rel="noopener" class="pr-item">
+            <div>
+              <div class="pr-title">docs: stakeholder showcase page with 5 interactive specialist verifier demos</div>
+              <div class="pr-meta">#6 · <code>ftp</code> → <code>master</code> · opened by @parshvi1508</div>
+            </div>
+            <span class="pr-state open">open</span>
+          </a>
+        </div>
+        <h3 style="margin-top:1.5rem; margin-bottom:0.75rem">Recently merged</h3>
+        <div class="pr-list">
+          <a href="https://github.com/parshvi1508/ClaimRoute/pull/5" target="_blank" rel="noopener" class="pr-item">
+            <div>
+              <div class="pr-title">gate1: L4 verifier_mode wiring + repo cleanup + Kaggle fail-soft</div>
+              <div class="pr-meta">#5 · 3 commits · merged to master</div>
+            </div>
+            <span class="pr-state merged">merged</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:2rem; margin-bottom:0.75rem">Sample rows from the Gate 1 routing audit (real data)</h3>
+    <p class="small muted" style="margin-bottom:0.875rem">From <code>enhance_A.jsonl</code> on Kaggle kernel <code>claimroute-full-eval-v2</code>, 1,200 samples run 2026-11-11. The pipeline tagged each with task type, claim count, verdict breakdown, noisy-OR probability, and gold label.</p>
+    <div class="data-wrap">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>sample_id</th>
+              <th>task</th>
+              <th class="num">n_claims</th>
+              <th class="num">contra</th>
+              <th class="num">entail</th>
+              <th class="num">NIC</th>
+              <th class="num">P(hall)</th>
+              <th>gold</th>
+              <th>pred</th>
+              <th>match</th>
+            </tr>
+          </thead>
+          <tbody id="auditRows"><!-- JS fills these --></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <!-- FOOTER CTA -->
   <div class="footer-cta">
     <h2>Want to try ClaimRoute on your own RAG outputs?</h2>
@@ -1958,8 +2116,63 @@ function runLlm() {
     '<div class="sc-reason">Response shape and model from the actual rt4chart.llm.openai_client pipeline.</div>';
 }
 
+// ===== GitHub section data =====
+const COMMITS = [
+  { sha: "0164fe6", msg: "docs: first real Gate 1 numbers with paired significance (full-eval-v2)", date: "2026-11-16" },
+  { sha: "74220fc", msg: "docs+gate1: architecture + research-status mermaid diagrams", date: "2026-11-04" },
+  { sha: "8ccdb17", msg: "openai_client: robust base-url fallback for Kaggle smoke-test", date: "2026-11-03" },
+  { sha: "81e3d10", msg: "Merge pull request #5 from parshvi1508/claude/gate1-l4-ablation-cleanup", date: "2026-11-04" },
+  { sha: "a80fb9a", msg: "gate1: notebook source acquisition fails soft to dataset mirror", date: "2026-11-03" }
+];
+const AUDIT_ROWS = [
+  { sid: "7241", task: "Data2txt", n: 8, c: 1, e: 4, nic: 3, p: 0.996, gold: true, pred: true },
+  { sid: "8420", task: "Data2txt", n: 8, c: 1, e: 5, nic: 2, p: 0.923, gold: true, pred: true },
+  { sid: "1452", task: "Summary", n: 9, c: 0, e: 5, nic: 4, p: 0.969, gold: false, pred: false },
+  { sid: "14510", task: "QA", n: 3, c: 0, e: 3, nic: 0, p: 0.052, gold: false, pred: false },
+  { sid: "5850", task: "Data2txt", n: 8, c: 1, e: 5, nic: 2, p: 0.914, gold: false, pred: true },
+  { sid: "1481", task: "Summary", n: 5, c: 0, e: 2, nic: 3, p: 0.937, gold: true, pred: false }
+];
+
+function renderCommits() {
+  const el = document.getElementById("commitList");
+  if (!el) return;
+  el.innerHTML = COMMITS.map(c => `
+    <a class="commit-item" href="https://github.com/parshvi1508/ClaimRoute/commit/${c.sha}" target="_blank" rel="noopener">
+      <span class="commit-sha">${c.sha}</span>
+      <span class="commit-msg">${escapeHtml(c.msg)}</span>
+      <span class="commit-date">${c.date}</span>
+    </a>
+  `).join("");
+}
+
+function renderAudit() {
+  const el = document.getElementById("auditRows");
+  if (!el) return;
+  el.innerHTML = AUDIT_ROWS.map(r => {
+    const match = (r.gold === r.pred);
+    const kind = r.gold && r.pred ? "TP" : !r.gold && !r.pred ? "TN" : !r.gold && r.pred ? "FP" : "FN";
+    const matchClass = match ? "good" : "crit";
+    const goldLabel = r.gold ? "hall" : "clean";
+    const predLabel = r.pred ? "hall" : "clean";
+    return `<tr>
+      <td class="num">${r.sid}</td>
+      <td>${r.task}</td>
+      <td class="num">${r.n}</td>
+      <td class="num">${r.c}</td>
+      <td class="num">${r.e}</td>
+      <td class="num">${r.nic}</td>
+      <td class="num">${r.p.toFixed(3)}</td>
+      <td>${goldLabel}</td>
+      <td>${predLabel}</td>
+      <td class="${matchClass}">${kind} ${match ? "✓" : "✗"}</td>
+    </tr>`;
+  }).join("");
+}
+
 // ===== Boot =====
 renderAll();
+renderCommits();
+renderAudit();
 if (window.Chart) drawCharts();
 else window.addEventListener("load", drawCharts);
 </script>

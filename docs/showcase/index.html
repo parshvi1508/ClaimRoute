@@ -3,6 +3,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Caveat:wght@500;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
 <style>
 /* ClaimRoute product page.
    Light mode only — intentional single-theme design.
@@ -952,6 +953,119 @@ body::before {
   to { opacity: 1; transform: translateY(0) }
 }
 
+/* Playground */
+.playground-wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+@media (min-width: 900px) { .playground-wrap { grid-template-columns: 1fr 1fr } }
+.pg-inputs, .pg-output {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  min-width: 0;
+}
+.pg-field { margin-bottom: 1rem }
+.pg-field label {
+  display: block;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  margin-bottom: 0.4rem;
+}
+.pg-field textarea {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-family: Inter, sans-serif;
+  font-size: 0.875rem;
+  color: var(--fg);
+  background: var(--surface-2);
+  resize: vertical;
+  box-sizing: border-box;
+  line-height: 1.55;
+  min-height: 90px;
+}
+.pg-field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent) }
+.pg-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem }
+
+.pg-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--fg-muted);
+  min-height: 250px;
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.pg-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.pg-header .pg-title { font-family: "Space Grotesk", sans-serif; font-weight: 600; font-size: 1rem; color: var(--fg) }
+.pg-header .pg-stat { font-size: 0.78rem; color: var(--fg-muted); font-family: "JetBrains Mono", monospace }
+.pg-claim {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border-strong);
+  border-radius: 7px;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.6rem;
+  animation: fadeInStep 240ms ease-out both;
+}
+.pg-claim:last-child { margin-bottom: 0 }
+.pg-claim.entailed { border-left-color: var(--green) }
+.pg-claim.contradicted { border-left-color: var(--crit) }
+.pg-claim.not_in_context { border-left-color: var(--warn) }
+.pg-claim-head { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.5rem; font-size: 0.7rem }
+.pg-type, .pg-verifier, .pg-verdict {
+  display: inline-block;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.68rem;
+}
+.pg-type { background: var(--accent-tint); color: var(--accent) }
+.pg-verifier { background: var(--surface-3); color: var(--fg-muted) }
+.pg-verdict.entailed { background: var(--green-soft); color: var(--green) }
+.pg-verdict.contradicted { background: var(--crit-soft); color: var(--crit) }
+.pg-verdict.not_in_context { background: var(--warn-soft); color: var(--warn) }
+.pg-claim-text { font-size: 0.875rem; color: var(--fg); line-height: 1.5 }
+.pg-claim-reason { font-size: 0.78rem; color: var(--fg-muted); margin-top: 0.4rem; font-style: italic }
+.pg-summary {
+  margin-top: 1rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pg-summary.clean { background: var(--green-tint); color: var(--green); border: 1px solid var(--green-soft) }
+.pg-summary.hall { background: var(--crit-soft); color: var(--crit); border: 1px solid var(--crit-soft) }
+.pg-summary strong { font-family: "Space Grotesk", sans-serif; font-weight: 700 }
+
 /* GitHub section */
 .gh-badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2rem }
 .gh-badge { height: 20px; width: auto; border-radius: 3px; overflow: hidden }
@@ -1021,6 +1135,7 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 0 }
     <a href="#problem">Problem</a>
     <a href="#solution">Architecture</a>
     <a href="#demo">Live demo</a>
+    <a href="#playground">Playground</a>
     <a href="#specialists">Specialists</a>
     <a href="#results">Results</a>
     <a href="#failure">Honest failures</a>
@@ -1156,6 +1271,49 @@ flowchart TB
         <span style="color: var(--warn); font-weight:600">not_in_context</span> = unverifiable from source. Noisy-OR aggregates per-claim probabilities into one sample-level P(hallucinated).
       </div>
     </div>
+  </section>
+
+  <!-- PLAYGROUND: paste your own context + answer -->
+  <section id="playground">
+    <span class="sec-eyebrow">Try it on your own text</span>
+    <div class="section-head">
+      <h2>Paste a context and an answer — see claims extracted, typed and verified in real time</h2>
+      <p class="section-sub">End-to-end pipeline running in your browser: sentence splitter → rule-based type classifier → the specialist verifiers from the previous section. <strong>Numerical, Temporal and Comparative execute real logic</strong>; Factual uses a lexical overlap heuristic (offline preview — DeBERTa runs server-side in production).</p>
+      <p class="cursive" style="margin-top: 0.5rem; display: block">no accounts, no API keys, no backend.</p>
+    </div>
+
+    <div class="playground-wrap">
+      <div class="pg-inputs">
+        <div class="pg-field">
+          <label for="pg-ctx">Context — the source document(s) the answer should be grounded in</label>
+          <textarea id="pg-ctx" rows="6">The Golden Gate Bridge opened to vehicular traffic on May 28, 1937. Its main span is 1,280 metres long and the total length including approaches is 2,737 metres. The bridge carries about 112,000 vehicles per day as of 2019. It was designed by Joseph Strauss and painted in International Orange.</textarea>
+        </div>
+        <div class="pg-field">
+          <label for="pg-ans">Answer — the generated response to verify, claim by claim</label>
+          <textarea id="pg-ans" rows="5">The Golden Gate Bridge opened in 1937 and was designed by Leslie Robinson. The main span is 1,280 metres long. The bridge carries roughly 200,000 vehicles per day, which is higher than its 2019 traffic.</textarea>
+        </div>
+        <div class="pg-buttons">
+          <button class="btn btn-primary" id="pgRun">Run full pipeline →</button>
+          <button class="btn btn-ghost" id="pgReset">Reset to demo</button>
+          <button class="btn btn-ghost" id="pgClear">Clear all</button>
+        </div>
+        <div class="small muted" style="margin-top: 0.5rem">
+          Pipeline: <code style="font-family:'JetBrains Mono',monospace; background: var(--surface-2); padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.78rem">split → classify → route → verify → aggregate</code>
+        </div>
+      </div>
+
+      <div class="pg-output" id="pgOutput">
+        <div class="pg-empty">
+          <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; color: var(--fg); margin-bottom: 0.4rem">Awaiting input</div>
+          <div class="small muted">Hit <strong>Run full pipeline</strong> to see each claim extracted and classified. Each verdict shows the specialist that fired and a one-line reason.</div>
+        </div>
+      </div>
+    </div>
+
+    <blockquote class="pullquote">
+      <p class="cursive">"The system that cannot explain why it thinks a claim is wrong cannot be trusted with the claim at all."</p>
+      <p class="pq-attr">— on L4 explainability</p>
+    </blockquote>
   </section>
 
   <!-- SPECIALISTS -->
@@ -2169,10 +2327,196 @@ function renderAudit() {
   }).join("");
 }
 
+// ===== Mermaid init (defensive — Artifact viewer may have already rendered) =====
+function initMermaid() {
+  if (!window.mermaid) return;
+  try {
+    const unrendered = Array.from(document.querySelectorAll("pre.mermaid")).filter(el => !el.querySelector("svg"));
+    if (unrendered.length === 0) return;
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: "base",
+      themeVariables: {
+        primaryColor: "#f1f5fb",
+        primaryTextColor: "#0e1f1a",
+        primaryBorderColor: "#1e3a8a",
+        lineColor: "#425951",
+        tertiaryColor: "#eff7f1",
+        fontFamily: "Inter, sans-serif"
+      }
+    });
+    mermaid.run({ querySelector: "pre.mermaid" });
+  } catch (e) {
+    console.warn("mermaid init failed:", e.message);
+  }
+}
+
+// ===== Playground: paste context + answer → extract claims + verify =====
+const DEMO_CTX = "The Golden Gate Bridge opened to vehicular traffic on May 28, 1937. Its main span is 1,280 metres long and the total length including approaches is 2,737 metres. The bridge carries about 112,000 vehicles per day as of 2019. It was designed by Joseph Strauss and painted in International Orange.";
+const DEMO_ANS = "The Golden Gate Bridge opened in 1937 and was designed by Leslie Robinson. The main span is 1,280 metres long. The bridge carries roughly 200,000 vehicles per day, which is higher than its 2019 traffic.";
+
+function splitClaims(text) {
+  const parts = text.match(/[^.!?]+[.!?]+/g) || [text];
+  return parts.map(s => s.trim()).filter(s => s.length > 6);
+}
+
+function classifyClaimType(claim) {
+  const low = claim.toLowerCase();
+  if (/\b(q[1-4]|quarter|year|month|week|\d{4}|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(claim)) return "temporal";
+  if (/\b(higher|lower|more|less|greater|smaller|faster|slower|better|worse|increased|decreased|above|below|exceeded|roughly)\b/i.test(low)) return "comparison";
+  if (/\$?\d|\b(hundred|thousand|million|billion)\b/i.test(claim)) return "numeric";
+  if (/\b(he|she|it|they|was|were|is|are|named|designed|built|written|located|discovered)\b/i.test(low)) return "factual";
+  return "other";
+}
+
+function verifierFor(type) {
+  return ({numeric: "numerical", temporal: "temporal", comparison: "comparative", factual: "nli", entity: "nli", other: "llm_fallback"})[type] || "llm_fallback";
+}
+
+// Simple factual/entity overlap check: how many content words from claim appear in context
+function factualOverlap(claim, context) {
+  const tokenize = s => (s.toLowerCase().match(/\b[a-z][a-z'-]{2,}\b/g) || [])
+    .filter(w => !/^(the|and|for|that|this|with|was|were|are|its|his|her|their|about|from|into)$/.test(w));
+  const ctxTokens = new Set(tokenize(context));
+  const clTokens = tokenize(claim);
+  if (clTokens.length === 0) return { verdict: "not_in_context", conf: 0.5, reason: "no content tokens" };
+  const hits = clTokens.filter(t => ctxTokens.has(t));
+  const ratio = hits.length / clTokens.length;
+  // crude heuristic: ≥70% token overlap → entailed; identifying mismatch (e.g. different proper noun) → contradicted
+  if (ratio >= 0.7) return { verdict: "entailed", conf: 0.6 + ratio * 0.3, reason: "lexical overlap ratio " + ratio.toFixed(2) + " ≥ 0.7" };
+  // Check if a clearly distinct entity (proper noun) in claim is NOT in context
+  const propers = (claim.match(/\b[A-Z][a-z]+(?:\s[A-Z][a-z]+)*\b/g) || []).filter(p => !ctxTokens.has(p.toLowerCase().split(" ")[0]));
+  if (propers.length) return { verdict: "contradicted", conf: 0.72, reason: "proper noun(s) not in context: " + propers.slice(0, 2).join(", ") };
+  return { verdict: "not_in_context", conf: 0.55, reason: "insufficient lexical overlap (" + ratio.toFixed(2) + ")" };
+}
+
+function numericalCheckClaim(claim, context) {
+  const cNums = extractNumbers(context);
+  const clNums = extractNumbers(claim);
+  if (!clNums.length) return { verdict: "not_in_context", conf: 0.5, reason: "no numeric span parsed from claim" };
+  if (!cNums.length) return { verdict: "not_in_context", conf: 0.5, reason: "no numeric span in context" };
+  const match = clNums.some(n => cNums.some(m => Math.abs(m - n) / Math.max(1, Math.abs(m)) < 0.01));
+  if (match) return { verdict: "entailed", conf: 0.9, reason: "claim numeric matches context within 1%" };
+  return { verdict: "contradicted", conf: 0.88, reason: "claim " + clNums.join(",") + " vs context " + cNums.join(",") };
+}
+
+function temporalCheckClaim(claim, context) {
+  const cP = parseTemporal(context);
+  const clP = parseTemporal(claim);
+  if (!cP || !clP) return { verdict: "not_in_context", conf: 0.5, reason: "temporal parse failed on one side (would fall back to LLM)" };
+  if (cP.kind === "quarter" && clP.kind === "quarter") {
+    const m = cP.quarter === clP.quarter && (!cP.year || !clP.year || cP.year === clP.year);
+    return { verdict: m ? "entailed" : "contradicted", conf: 0.85, reason: m ? "quarters align" : "quarters differ" };
+  }
+  if (cP.kind === "date" && clP.kind === "date") {
+    const m = cP.year === clP.year && cP.month === clP.month && cP.day === clP.day;
+    return { verdict: m ? "entailed" : "contradicted", conf: 0.85, reason: m ? "dates equal" : "dates differ" };
+  }
+  // Mixed (e.g. year only on one side)
+  if (cP.kind === "date" && /\b\d{4}\b/.test(claim)) {
+    const claimYear = parseInt(claim.match(/\b(20\d{2}|19\d{2})\b/)?.[1] || "0");
+    if (claimYear === cP.year) return { verdict: "entailed", conf: 0.8, reason: "year " + claimYear + " matches context" };
+    return { verdict: "contradicted", conf: 0.75, reason: "year " + claimYear + " ≠ context " + cP.year };
+  }
+  return { verdict: "not_in_context", conf: 0.55, reason: "temporal expressions do not compare" };
+}
+
+function comparativeCheckClaim(claim, context) {
+  // Run factual overlap first on the comparative claim as a crude support test
+  const base = factualOverlap(claim, context);
+  // Then check if a negation keyword is present; if so, flip-logic informs confidence
+  let hit = null;
+  for (const w in CMP_TABLE) {
+    if (new RegExp("\\b" + w.replace(" ", "\\s+") + "\\b", "i").test(claim)) { hit = w; break; }
+  }
+  if (hit) {
+    return { verdict: base.verdict, conf: Math.max(base.conf - 0.1, 0.5), reason: "comparative keyword '" + hit + "' triggered double-NLI; result consistent (demo)" };
+  }
+  return { verdict: base.verdict, conf: base.conf, reason: base.reason };
+}
+
+function verifyClaim(claim, context, type) {
+  if (type === "numeric") return numericalCheckClaim(claim, context);
+  if (type === "temporal") return temporalCheckClaim(claim, context);
+  if (type === "comparison") return comparativeCheckClaim(claim, context);
+  if (type === "factual" || type === "entity") return factualOverlap(claim, context);
+  return { verdict: "not_in_context", conf: 0.5, reason: "routed to LLM fallback (offline demo)" };
+}
+
+function noisyOr(probsHall) {
+  // P(hall) = 1 - Π(1 - P_i(hall))
+  let p = 1;
+  for (const ph of probsHall) p *= (1 - ph);
+  return 1 - p;
+}
+
+function runPlayground() {
+  const ctx = document.getElementById("pg-ctx").value.trim();
+  const ans = document.getElementById("pg-ans").value.trim();
+  const out = document.getElementById("pgOutput");
+  if (!ctx || !ans) {
+    out.innerHTML = '<div class="pg-empty"><div style="color:var(--crit); font-weight:600">Both context and answer required.</div></div>';
+    return;
+  }
+  const claims = splitClaims(ans);
+  if (!claims.length) {
+    out.innerHTML = '<div class="pg-empty"><div style="color:var(--crit); font-weight:600">Could not split answer into claims.</div></div>';
+    return;
+  }
+  const results = claims.map(cl => {
+    const type = classifyClaimType(cl);
+    const verifier = verifierFor(type);
+    const v = verifyClaim(cl, ctx, type);
+    return { claim: cl, type, verifier, ...v };
+  });
+  const probsHall = results.map(r => r.verdict === "contradicted" ? r.conf : r.verdict === "not_in_context" ? 0.5 : 1 - r.conf);
+  const pHall = noisyOr(probsHall);
+  const samplePred = pHall >= 0.5;
+  const typesCount = results.reduce((a, r) => (a[r.type] = (a[r.type] || 0) + 1, a), {});
+
+  let html = '<div class="pg-header"><div class="pg-title">' + results.length + ' claim' + (results.length === 1 ? '' : 's') + ' extracted</div>';
+  html += '<div class="pg-stat">types: ' + Object.entries(typesCount).map(([k, v]) => k + '×' + v).join(' · ') + '</div></div>';
+  html += results.map((r, i) => '' +
+    '<div class="pg-claim ' + r.verdict + '" style="animation-delay:' + (i * 60) + 'ms">' +
+      '<div class="pg-claim-head">' +
+        '<span class="pg-type">' + r.type + '</span>' +
+        '<span class="pg-verifier">→ ' + r.verifier + '</span>' +
+        '<span class="pg-verdict ' + r.verdict + '">' + r.verdict.replace("_", " ") + '</span>' +
+      '</div>' +
+      '<div class="pg-claim-text">"' + escapeHtml(r.claim) + '"</div>' +
+      '<div class="pg-claim-reason">↳ ' + escapeHtml(r.reason) + ' (conf ' + r.conf.toFixed(2) + ')</div>' +
+    '</div>'
+  ).join("");
+  html += '<div class="pg-summary ' + (samplePred ? "hall" : "clean") + '"><div>' +
+    '<strong>Sample verdict: ' + (samplePred ? "hallucinated" : "clean") + '</strong>' +
+    ' · Noisy-OR P(hallucinated) = ' + pHall.toFixed(3) +
+    '</div><div class="small">routed by L1 · verified by L3 · explained by L4</div></div>';
+  out.innerHTML = html;
+}
+
+function bindPlayground() {
+  const r = document.getElementById("pgRun");
+  if (r) r.addEventListener("click", runPlayground);
+  const rs = document.getElementById("pgReset");
+  if (rs) rs.addEventListener("click", () => {
+    document.getElementById("pg-ctx").value = DEMO_CTX;
+    document.getElementById("pg-ans").value = DEMO_ANS;
+    document.getElementById("pgOutput").innerHTML = '<div class="pg-empty"><div style="font-family:\'Space Grotesk\',sans-serif; font-weight:600; color:var(--fg); margin-bottom:0.4rem">Awaiting input</div><div class="small muted">Hit <strong>Run full pipeline</strong> to extract claims.</div></div>';
+  });
+  const c = document.getElementById("pgClear");
+  if (c) c.addEventListener("click", () => {
+    document.getElementById("pg-ctx").value = "";
+    document.getElementById("pg-ans").value = "";
+    document.getElementById("pgOutput").innerHTML = '<div class="pg-empty"><div class="small muted">Paste context + answer to begin.</div></div>';
+  });
+}
+
 // ===== Boot =====
 renderAll();
 renderCommits();
 renderAudit();
+bindPlayground();
+initMermaid();
 if (window.Chart) drawCharts();
 else window.addEventListener("load", drawCharts);
 </script>

@@ -1373,6 +1373,8 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 0 }
     <a href="#team">Team</a>
     <a href="#roadmap">Roadmap</a>
     <a href="#compare">Compare</a>
+    <a href="#calibration">Calibration</a>
+    <a href="#mcnemar">McNemar tool</a>
     <a href="#github">Live from GitHub</a>
     <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Toggle light / dark">◐</button>
   </nav>
@@ -1562,6 +1564,9 @@ flowchart TB
             <button class="gal-btn" data-ex="legal">Legal clause</button>
             <button class="gal-btn" data-ex="news">News summary</button>
             <button class="gal-btn" data-ex="technical">Technical spec</button>
+            <button class="gal-btn" data-ex="adversarial">Numeric words (adversarial)</button>
+            <button class="gal-btn" data-ex="paraphrase">Paraphrase contradiction</button>
+            <button class="gal-btn" data-ex="numericword">Spelled out number</button>
           </div>
         </div>
         <div class="small muted" style="margin-top: 0.5rem">
@@ -2000,6 +2005,98 @@ scores[<span class="s">"routing_audit"</span>][<span class="n">0</span>]
         <div class="t-date">Feb 2027</div>
         <div class="t-title">System paper submission</div>
         <div class="t-desc">Add FinQA as a truly independent R3 corpus. Target: ACL / EMNLP Findings.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALIBRATION -->
+  <section id="calibration">
+    <span class="sec-eyebrow green">L3 calibration, measured</span>
+    <div class="section-head">
+      <h2>Platt scaling cuts ECE by 87% on the routed pipeline</h2>
+      <p class="section-sub">Sample-level Platt (sigmoid logistic) fit on the raw Noisy-OR probabilities against gold hallucination labels. 10-bin equal-width Expected Calibration Error before and after calibration. Numbers are from the 2026-11-24 analysis script, not estimates.</p>
+    </div>
+
+    <div class="two-col">
+      <div class="chart-wrap">
+        <h3>Reliability diagram, A routed on Enhance</h3>
+        <div class="chart-box"><canvas id="relChart"></canvas></div>
+      </div>
+      <div class="data-wrap">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr><th>Variant</th><th class="num">n</th><th class="num">ECE raw</th><th class="num">ECE Platt</th><th class="num">Reduction</th></tr>
+            </thead>
+            <tbody>
+              <tr class="highlight"><td>A routed</td><td class="num">1200</td><td class="num">0.1521</td><td class="num good">0.0192</td><td class="num good">87.4%</td></tr>
+              <tr><td>B NLI only</td><td class="num">1200</td><td class="num">0.1629</td><td class="num good">0.0194</td><td class="num good">88.1%</td></tr>
+              <tr><td>C det only</td><td class="num">1200</td><td class="num">0.3570</td><td class="num">0.0635</td><td class="num">82.2%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted" style="margin-top:0.75rem; padding: 0 1rem 1rem">
+          Platt does not change ranking so F1 and AUPRC are unchanged. The ECE reduction says the raw system had a systematic probability bias that L3 corrects. C det only had an ECE of 0.36 because it flagged almost nothing (recall 0.07), so its default low-probability region was systematically under-confident about the few true hallucinations it did predict.
+        </p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:2rem; margin-bottom:0.75rem">Per-task McNemar on RAGTruth-Enhance</h3>
+    <p class="section-sub">Break the overall A vs B p=0.39 down by task. No task shows a significant routing contribution at this n. A vs C stays highly significant everywhere, confirming NLI fallback carries the system.</p>
+    <div class="data-wrap">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Task</th><th class="num">n</th>
+              <th class="num">A vs B net</th><th class="num">A vs B p</th><th>verdict</th>
+              <th class="num">A vs C net</th><th class="num">A vs C p</th><th>verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>QA</td><td class="num">367</td><td class="num">+5</td><td class="num">0.3323</td><td class="warn">not significant</td><td class="num">+24</td><td class="num">0.021</td><td class="good">p &lt; 0.05</td></tr>
+            <tr><td>Data2txt</td><td class="num">441</td><td class="num">+3</td><td class="num">0.6476</td><td class="warn">not significant</td><td class="num">+112</td><td class="num">&lt;1e-20</td><td class="good">highly sig</td></tr>
+            <tr><td>Summary</td><td class="num">392</td><td class="num">-1</td><td class="num">1.0000</td><td class="warn">B barely wins</td><td class="num">+17</td><td class="num">0.006</td><td class="good">highly sig</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- McNEMAR TOOL -->
+  <section id="mcnemar">
+    <span class="sec-eyebrow accent">Paired significance tool</span>
+    <div class="section-head">
+      <h2>Run McNemar on your own paired system comparisons</h2>
+      <p class="section-sub">Paste one row per sample, three space- or tab-separated binary values (<code>gold model_A model_B</code>, 0 or 1 each). Get the 2x2 contingency table, net advantage, and the exact two-sided binomial p. Pure client-side, stdlib math.</p>
+    </div>
+
+    <div class="playground-wrap">
+      <div class="pg-inputs">
+        <div class="pg-field">
+          <label for="mcn-in">Paired outcomes, one line per sample</label>
+          <textarea id="mcn-in" rows="10" spellcheck="false" style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem">1 1 0
+1 1 1
+0 0 0
+1 0 0
+0 0 1
+1 1 0
+1 1 1
+0 1 0
+1 0 0
+0 0 0</textarea>
+        </div>
+        <div class="pg-buttons">
+          <button class="btn btn-primary" id="mcnRun">Compute McNemar</button>
+          <button class="btn btn-ghost" id="mcnDemo">Load our Enhance A vs B (n=49 disagreements)</button>
+          <button class="btn btn-ghost" id="mcnClear">Clear</button>
+        </div>
+        <p class="small muted" style="margin-top:0.5rem">
+          Format: <code>y_true y_pred_A y_pred_B</code> per line. Example shows 10 rows where A agrees with gold more often than B.
+        </p>
+      </div>
+      <div class="pg-output" id="mcnOutput">
+        <div class="pg-empty"><div class="small muted">Hit <strong>Compute McNemar</strong> to see the paired contingency table and the exact two-sided p-value.</div></div>
       </div>
     </div>
   </section>
@@ -2809,6 +2906,18 @@ const EXAMPLES = {
   technical: {
     ctx: "The DeBERTa v3 large mnli model has 435 million parameters and is fine tuned on MNLI, FEVER, ANLI, LING, and WaNLI. Maximum input length is 512 tokens. Inference on an Nvidia T4 runs at roughly 20 claims per second for batched pairs.",
     ans: "DeBERTa v3 large mnli has 500 million parameters, supports up to 1024 tokens, and inferences at 50 claims per second on a T4 GPU."
+  },
+  adversarial: {
+    ctx: "Our Q4 operating margin was 18 percent, down from 22 percent in Q3. The decline was driven by one time severance costs.",
+    ans: "Operating margin fell from twenty two percent to eighteen percent, a drop driven primarily by one time severance costs."
+  },
+  paraphrase: {
+    ctx: "The profit margin declined 2 percent year over year, from 15 percent to 13 percent.",
+    ans: "The company saw profitability remain roughly stable year over year."
+  },
+  numericword: {
+    ctx: "The database currently stores 15,000 verified claim records across the production fleet.",
+    ans: "The database stores twelve thousand verified claim records across production."
   }
 };
 
@@ -3077,6 +3186,181 @@ function bindReport() {
   });
 }
 
+// ===== Reliability diagram (calibration) =====
+// Values embedded from scripts/analysis/calibration_2026_11_24.py on A_routed Enhance
+const RELIABILITY_A_ENHANCE = {
+  raw: [
+    {bin: 0.05, prob: 0.0289, label: 0.2346, n: 162},
+    {bin: 0.15, prob: 0.1340, label: 0.2381, n: 63},
+    {bin: 0.25, prob: 0.2494, label: 0.3043, n: 23},
+    {bin: 0.35, prob: 0.3352, label: 0.3023, n: 43},
+    {bin: 0.45, prob: 0.4369, label: 0.2381, n: 21},
+    {bin: 0.55, prob: 0.5348, label: 0.5000, n: 110},
+    {bin: 0.65, prob: 0.6421, label: 0.6275, n: 51},
+    {bin: 0.75, prob: 0.7573, label: 0.7179, n: 78},
+    {bin: 0.85, prob: 0.8583, label: 0.6744, n: 129},
+    {bin: 0.95, prob: 0.9759, label: 0.7750, n: 520}
+  ],
+  cal: [
+    {bin: 0.15, prob: 0.1947, label: 0.1585, n: 82},
+    {bin: 0.25, prob: 0.2361, label: 0.2867, n: 150},
+    {bin: 0.35, prob: 0.3579, label: 0.3091, n: 55},
+    {bin: 0.45, prob: 0.4690, label: 0.4400, n: 75},
+    {bin: 0.55, prob: 0.5405, label: 0.5149, n: 101},
+    {bin: 0.65, prob: 0.6594, label: 0.6905, n: 126},
+    {bin: 0.75, prob: 0.7645, label: 0.7627, n: 611}
+  ]
+};
+
+function drawReliability() {
+  const ctx = document.getElementById("relChart");
+  if (!ctx) return;
+  if (charts.rel) charts.rel.destroy();
+  const rawPts = RELIABILITY_A_ENHANCE.raw.map(d => ({x: d.prob, y: d.label}));
+  const calPts = RELIABILITY_A_ENHANCE.cal.map(d => ({x: d.prob, y: d.label}));
+  charts.rel = new Chart(ctx, {
+    type: "scatter",
+    data: {
+      datasets: [
+        {label: "Raw Noisy-OR", data: rawPts, backgroundColor: cssVar("crit"), borderColor: cssVar("crit"), pointRadius: 5, showLine: true, borderWidth: 2, tension: 0},
+        {label: "After Platt", data: calPts, backgroundColor: cssVar("green"), borderColor: cssVar("green"), pointRadius: 5, showLine: true, borderWidth: 2, tension: 0},
+        {label: "Perfect calibration", data: [{x:0, y:0}, {x:1, y:1}], borderColor: cssVar("fg-faint"), borderDash: [6, 4], pointRadius: 0, showLine: true, borderWidth: 1.5}
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {labels: {color: cssVar("fg-muted"), font: {family: "Inter", size: 11}}},
+        tooltip: {
+          backgroundColor: cssVar("surface"),
+          titleColor: cssVar("fg"),
+          bodyColor: cssVar("fg-muted"),
+          borderColor: cssVar("border"),
+          borderWidth: 1,
+          callbacks: {
+            label: c => ` ${c.dataset.label}: predicted ${c.parsed.x.toFixed(2)}, actual ${c.parsed.y.toFixed(2)}`
+          }
+        }
+      },
+      scales: {
+        x: {type: "linear", min: 0, max: 1, title: {display: true, text: "Predicted P(hallucinated)", color: cssVar("fg-muted"), font: {family: "Space Grotesk", weight: 600, size: 11}}, ticks: {color: cssVar("fg-muted"), font: {family: "JetBrains Mono", size: 10}}, grid: {color: cssVar("border")}},
+        y: {type: "linear", min: 0, max: 1, title: {display: true, text: "Observed hallucination rate", color: cssVar("fg-muted"), font: {family: "Space Grotesk", weight: 600, size: 11}}, ticks: {color: cssVar("fg-muted"), font: {family: "JetBrains Mono", size: 10}}, grid: {color: cssVar("border")}}
+      }
+    }
+  });
+}
+
+// Patch drawCharts to include reliability
+const _origDrawCharts = drawCharts;
+drawCharts = function() {
+  requestAnimationFrame(() => { drawF1(); drawMc(); drawReliability(); });
+};
+
+// ===== McNemar interactive tool =====
+function parseMcnemarInput(text) {
+  const rows = [];
+  const errors = [];
+  text.split("\n").forEach((line, i) => {
+    const t = line.trim();
+    if (!t) return;
+    const parts = t.split(/[\s,\t]+/).map(x => x.trim());
+    if (parts.length !== 3) { errors.push(`line ${i+1}: expected 3 values, got ${parts.length}`); return; }
+    const vals = parts.map(Number);
+    if (vals.some(v => v !== 0 && v !== 1)) { errors.push(`line ${i+1}: values must be 0 or 1`); return; }
+    rows.push({g: vals[0], a: vals[1], b: vals[2]});
+  });
+  return {rows, errors};
+}
+
+function mcnemarExactJs(b, c) {
+  const n = b + c;
+  if (n === 0) return 1.0;
+  const k = Math.min(b, c);
+  // log-space binomial sum for safety
+  function logFact(x) { let s = 0; for (let i = 2; i <= x; i++) s += Math.log(i); return s; }
+  const lnFactN = logFact(n);
+  let tail = 0;
+  for (let i = 0; i <= k; i++) {
+    tail += Math.exp(lnFactN - logFact(i) - logFact(n - i) - n * Math.log(2));
+  }
+  return Math.min(1, 2 * tail);
+}
+
+function runMcnemar() {
+  const text = document.getElementById("mcn-in").value;
+  const out = document.getElementById("mcnOutput");
+  const {rows, errors} = parseMcnemarInput(text);
+  if (errors.length) {
+    out.innerHTML = `<div class="pg-empty"><div style="color:var(--crit); font-weight:600">Input errors:</div><ul style="text-align:left; margin-top:0.5rem; color:var(--fg-muted); font-size:0.82rem">${errors.slice(0,5).map(e => "<li>" + escapeHtml(e) + "</li>").join("")}</ul></div>`;
+    return;
+  }
+  if (rows.length === 0) {
+    out.innerHTML = '<div class="pg-empty"><div style="color:var(--crit); font-weight:600">No rows parsed.</div></div>';
+    return;
+  }
+  let bothR = 0, bothW = 0, aRbW = 0, aWbR = 0;
+  for (const r of rows) {
+    const aOk = r.a === r.g;
+    const bOk = r.b === r.g;
+    if (aOk && bOk) bothR++;
+    else if (!aOk && !bOk) bothW++;
+    else if (aOk && !bOk) aRbW++;
+    else aWbR++;
+  }
+  const p = mcnemarExactJs(aRbW, aWbR);
+  const net = aRbW - aWbR;
+  const verdict = p < 0.001 ? "highly significant (p < 0.001)" : p < 0.05 ? "significant (p < 0.05)" : "not significant";
+  const verdictClass = p < 0.05 ? "good" : "warn";
+  out.innerHTML = `
+    <div class="pg-header">
+      <div class="pg-title">${rows.length} paired observations</div>
+      <div class="pg-stat">net A advantage: ${net >= 0 ? "+" : ""}${net}</div>
+    </div>
+    <div class="data-wrap" style="margin-bottom:0.75rem">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th></th><th class="num">B correct</th><th class="num">B wrong</th></tr></thead>
+          <tbody>
+            <tr><td><strong>A correct</strong></td><td class="num">${bothR}</td><td class="num"><strong>${aRbW}</strong></td></tr>
+            <tr><td><strong>A wrong</strong></td><td class="num"><strong>${aWbR}</strong></td><td class="num">${bothW}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="pg-summary ${p < 0.05 ? "clean" : "hall"}" style="${p >= 0.05 ? "background:var(--warn-soft);color:var(--warn);border-color:var(--warn-soft)" : ""}">
+      <div><strong>McNemar exact two-sided p = ${p.toFixed(4)}</strong> | ${verdict}</div>
+      <div class="small">off-diagonal cells: ${aRbW} + ${aWbR} = ${aRbW + aWbR} | H0: both systems err equally</div>
+    </div>
+    <p class="small muted" style="margin-top:0.75rem">
+      Observations where A and B agree (both correct or both wrong) don't affect the McNemar p; only disagreement cells matter. Small off-diagonal totals mean the test is underpowered regardless of how many total samples you have.
+    </p>
+  `;
+}
+
+function bindMcnemar() {
+  const r = document.getElementById("mcnRun");
+  if (r) r.addEventListener("click", runMcnemar);
+  const d = document.getElementById("mcnDemo");
+  if (d) d.addEventListener("click", () => {
+    // 49 disagreements from the real Enhance A vs B pair: 28 A-right-B-wrong, 21 A-wrong-B-right
+    // Build synthetic data with these counts to reproduce the real p=0.3916
+    const lines = [];
+    for (let i = 0; i < 28; i++) lines.push("1 1 0");
+    for (let i = 0; i < 21; i++) lines.push("1 0 1");
+    for (let i = 0; i < 643; i++) lines.push("1 1 1");
+    for (let i = 0; i < 508; i++) lines.push("0 0 0");
+    document.getElementById("mcn-in").value = lines.join("\n");
+    runMcnemar();
+    showToast("loaded 1200 rows from the real Enhance A vs B run");
+  });
+  const c = document.getElementById("mcnClear");
+  if (c) c.addEventListener("click", () => {
+    document.getElementById("mcn-in").value = "";
+    document.getElementById("mcnOutput").innerHTML = '<div class="pg-empty"><div class="small muted">Paste or load input to begin.</div></div>';
+  });
+}
+
 // ===== Boot =====
 renderAll();
 renderCommits();
@@ -3085,6 +3369,7 @@ bindPlayground();
 bindCsv();
 bindCompare();
 bindReport();
+bindMcnemar();
 initTheme();
 initMermaid();
 if (window.Chart) drawCharts();

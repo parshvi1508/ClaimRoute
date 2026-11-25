@@ -2,6 +2,16 @@
 
 Type-routed hallucination detection for RAG faithfulness verification.
 
+**Live showcase:** https://parshvi1508.github.io/ClaimRoute/
+
+**Review paper:** in submission, Natural Language Engineering
+
+The showcase runs the full pipeline client-side: paste a context plus an
+answer, see each claim extracted, typed, routed to its specialist verifier,
+and scored with a Noisy-OR sample-level P(hallucinated). Also carries real
+numbers from the Kaggle A/B/C evaluation on RAGTruth and the 30-paper
+systematic review.
+
 Forked from RT4CHART (arXiv 2603.27752). RT4CHART labels every claim
 with a `claim_type` field but routes every claim to the same LLM judge.
 ClaimRoute closes this gap with four architectural layers:

@@ -52,3 +52,4 @@ notebook outputs/
 
 # Gate 1 runtime deliverables (regenerated per run; commit at gate1-done tag)
 results/
+!docs/results/
